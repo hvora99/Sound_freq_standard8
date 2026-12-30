@@ -1,0 +1,2937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sound Wave &amp; Voice Frequency Emulator</title>
+  <style>
+    /* ==========================================================================
+       Design Tokens & Base Reset (Clean White Classroom Projector Theme)
+       ========================================================================== */
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+
+      --accent: #4338ca;
+      --accent-hover: #3730a3;
+      --accent-soft: #eef2ff;
+
+      --play-bg: #059669;
+      --play-hover: #047857;
+      --stop-bg: #dc2626;
+      --stop-hover: #b91c1c;
+
+      --girl-color: #db2777;
+      --girl-dark: #9d174d;
+      --girl-soft: #fdf2f8;
+      --girl-border: #f9a8d4;
+
+      --boy-color: #2563eb;
+      --boy-dark: #1e40af;
+      --boy-soft: #eff6ff;
+      --boy-border: #93c5fd;
+
+      --child-color: #d97706;
+      --child-bg: rgba(217, 119, 6, 0.22);
+      --male-bg: rgba(37, 99, 235, 0.22);
+      --female-bg: rgba(219, 39, 119, 0.22);
+
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.08);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Gujarati", "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      padding: 12px 16px 24px;
+    }
+
+    .app-container {
+      max-width: 1240px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* ==========================================================================
+       Header & Language Toggle
+       ========================================================================== */
+    .app-header {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .header-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .app-title {
+      font-size: clamp(1.2rem, 2.2vw, 1.6rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .app-subtitle {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .lang-toggle {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .lang-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(67, 56, 202, 0.28);
+    }
+
+    /* Primary Action Button */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 11px 22px;
+      min-width: 195px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #ffffff;
+      background-color: var(--play-bg);
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28);
+      transition: background-color 0.15s ease, transform 0.1s ease;
+      user-select: none;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--play-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary.is-active {
+      background-color: var(--stop-bg);
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
+    }
+
+    .btn-primary.is-active:hover {
+      background-color: var(--stop-hover);
+    }
+
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ffffff;
+      display: none;
+    }
+
+    .btn-primary.is-active .pulse-dot {
+      display: inline-block;
+      animation: pulse-ring 1.2s infinite;
+    }
+
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.85); }
+      70% { box-shadow: 0 0 0 7px rgba(255, 255, 255, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+    }
+
+    /* ==========================================================================
+       4-Mode Navigation Tab Bar
+       ========================================================================== */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 6px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .mode-tab {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 12px;
+      border: 1.5px solid transparent;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.94rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-tab:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .mode-tab.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 1px 4px rgba(67, 56, 202, 0.14);
+    }
+
+    .mode-tab svg {
+      width: 19px;
+      height: 19px;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       Live Waveform Canvas & Bold HUD Card
+       ========================================================================== */
+    .canvas-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hud-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hud-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 12px;
+    }
+
+    .hud-label {
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .hud-val {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .voice-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+
+    .voice-pill.deep { background: #dbeafe; color: #1e40af; }
+    .voice-pill.male { background: #e0e7ff; color: #3730a3; }
+    .voice-pill.overlap { background: #ede9fe; color: #6d28d9; }
+    .voice-pill.female { background: #fce7f3; color: #be185d; }
+    .voice-pill.child { background: #fef3c7; color: #b45309; }
+    .voice-pill.neutral { background: #e2e8f0; color: #334155; }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .checkbox-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-toggle input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid var(--border-strong);
+    }
+
+    .status-pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+
+    .status-pill.live {
+      background: #ecfdf5;
+      color: #047857;
+      border-color: #6ee7b7;
+    }
+
+    .status-pill.live .dot {
+      background: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      height: 230px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: #ffffff;
+      border: 1.5px solid var(--border-strong);
+    }
+
+    canvas#waveformCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Aligned Voice Range Bar (Shared under Canvas for instant classroom visibility) */
+    .freq-scale-container {
+      position: relative;
+      padding-top: 2px;
+      user-select: none;
+    }
+
+    .voice-bands-track {
+      position: relative;
+      height: 18px;
+      background: var(--bg-subtle);
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      overflow: visible;
+    }
+
+    /* Linear mapping for 60 Hz to 500 Hz (span = 440 Hz):
+       Male:   85–180 Hz  -> left: 5.68%, width: 21.59%
+       Female: 165–255 Hz -> left: 23.86%, width: 20.45%
+       Child:  255–500 Hz -> left: 44.32%, width: 55.68% */
+    .band-male {
+      position: absolute;
+      top: 0; bottom: 0;
+      left: 5.68%; width: 21.59%;
+      background: var(--male-bg);
+      border-left: 2px solid var(--boy-color);
+      border-right: 2px solid var(--boy-color);
+      border-radius: 3px;
+    }
+
+    .band-female {
+      position: absolute;
+      top: 0; bottom: 0;
+      left: 23.86%; width: 20.45%;
+      background: var(--female-bg);
+      border-left: 2px solid var(--girl-color);
+      border-right: 2px solid var(--girl-color);
+      border-radius: 3px;
+    }
+
+    .band-child {
+      position: absolute;
+      top: 0; bottom: 0;
+      left: 44.32%; width: 55.68%;
+      background: var(--child-bg);
+      border-left: 2px solid var(--child-color);
+      border-radius: 0 999px 999px 0;
+    }
+
+    .live-freq-marker {
+      position: absolute;
+      top: 50%;
+      left: 18.18%;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #0f172a;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 0 2.5px var(--accent);
+      transform: translate(-50%, -50%);
+      transition: left 0.08s linear;
+      z-index: 3;
+    }
+
+    .scale-ticks {
+      position: relative;
+      height: 18px;
+      margin-top: 4px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .scale-tick {
+      position: absolute;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+    .tick-60  { left: 0%; transform: translateX(0); }
+    .tick-100 { left: 9.09%; }
+    .tick-180 { left: 27.27%; }
+    .tick-255 { left: 44.32%; }
+    .tick-400 { left: 77.27%; }
+    .tick-500 { left: 100%; transform: translateX(-100%); }
+
+    .voice-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 4px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .swatch-male { background: var(--male-bg); border: 1.5px solid var(--boy-color); }
+    .swatch-female { background: var(--female-bg); border: 1.5px solid var(--girl-color); }
+    .swatch-child { background: var(--child-bg); border: 1.5px solid var(--child-color); }
+
+    /* ==========================================================================
+       Tab Sections
+       ========================================================================== */
+    .tab-section {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tab-section.active {
+      display: flex;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* ==========================================================================
+       TAB 1: Live Mic, Diagnostics, Upload Fallback & Boy vs Girl Cards
+       ========================================================================== */
+    .live-controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .live-btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: #e2e8f0;
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-small {
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-small:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    /* Live Volume Meter */
+    .meter-box {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--text-secondary);
+    }
+
+    .mic-meter-track {
+      width: 100%;
+      height: 14px;
+      background: var(--bg-subtle);
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+    }
+
+    .mic-meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981 0%, #f59e0b 65%, #ef4444 100%);
+      transition: width 0.06s linear;
+    }
+
+    /* Smart Diagnostics Box */
+    .diagnostic-box {
+      display: none;
+      background: #fffbeb;
+      border: 1.5px solid #fcd34d;
+      border-left: 5px solid #d97706;
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      font-size: 0.9rem;
+      color: #78350f;
+      line-height: 1.55;
+    }
+
+    .diagnostic-box.visible {
+      display: block;
+    }
+
+    .diagnostic-box h3 {
+      font-size: 0.98rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+      color: #92400e;
+    }
+
+    .diagnostic-box ol {
+      margin-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* Uploaded Audio Clip Player Bar */
+    .clip-player-bar {
+      display: none;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      background: #f0f9ff;
+      border: 1.5px solid #bae6fd;
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+    }
+
+    .clip-player-bar.visible {
+      display: flex;
+    }
+
+    .clip-filename {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #0369a1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .clip-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Boy vs Girl Comparison Grid */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .compare-card {
+      border-radius: var(--radius-lg);
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .compare-card.girl-card {
+      background: var(--girl-soft);
+      border: 2px solid var(--girl-border);
+    }
+
+    .compare-card.boy-card {
+      background: var(--boy-soft);
+      border: 2px solid var(--boy-border);
+    }
+
+    .compare-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .compare-title {
+      font-size: 1.08rem;
+      font-weight: 900;
+    }
+
+    .girl-card .compare-title { color: var(--girl-dark); }
+    .boy-card .compare-title { color: var(--boy-dark); }
+
+    .compare-hz-badge {
+      font-size: 1.25rem;
+      font-weight: 900;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #ffffff;
+      font-variant-numeric: tabular-nums;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .girl-card .compare-hz-badge { color: var(--girl-color); border: 1.5px solid var(--girl-border); }
+    .boy-card .compare-hz-badge { color: var(--boy-color); border: 1.5px solid var(--boy-border); }
+
+    .mini-canvas-wrap {
+      width: 100%;
+      height: 105px;
+      background: #ffffff;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .mini-canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .mini-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 8px;
+      pointer-events: none;
+    }
+
+    .compare-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-capture-girl {
+      background: var(--girl-color);
+      color: #ffffff;
+      border: none;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .btn-capture-boy {
+      background: var(--boy-color);
+      color: #ffffff;
+      border: none;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .btn-capture-girl:hover, .btn-capture-boy:hover {
+      opacity: 0.9;
+    }
+
+    .btn-capture-girl:disabled, .btn-capture-boy:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    /* Comparison Result Banner */
+    .comparison-banner {
+      display: none;
+      background: linear-gradient(135deg, #eef2ff 0%, #fdf2f8 100%);
+      border: 2px solid var(--accent);
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+    }
+
+    .comparison-banner.visible {
+      display: block;
+    }
+
+    .comparison-banner-title {
+      font-size: 1.12rem;
+      font-weight: 900;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .comparison-banner-sub {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       Shared Synth Controls (Tabs 2 & 3)
+       ========================================================================== */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 12px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .control-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .control-label {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .control-readout {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 11px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
+      cursor: pointer;
+    }
+
+    .slider-endpoints {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .preset-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+      color: var(--text-primary);
+    }
+
+    .preset-btn:hover {
+      background: #e2e8f0;
+      border-color: var(--border-strong);
+    }
+
+    .preset-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .preset-title { font-size: 0.88rem; font-weight: 800; }
+    .preset-hz { font-size: 0.82rem; font-weight: 800; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .preset-btn.active .preset-hz { color: var(--accent); }
+
+    .choice-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .choice-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 13px 10px;
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .choice-btn:hover {
+      background: #e2e8f0;
+      border-color: var(--border-strong);
+    }
+
+    .choice-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .choice-sub {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .choice-btn.active .choice-sub {
+      color: var(--accent);
+    }
+
+    .wave-icon {
+      width: 34px;
+      height: 20px;
+      stroke: currentColor;
+      stroke-width: 2.5;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .info-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .info-box strong { color: var(--text-primary); }
+
+    /* Footer Concept Strip */
+    .concept-strip {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      box-shadow: var(--shadow-sm);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .concept-item { display: flex; flex-direction: column; gap: 2px; }
+    .concept-title { font-weight: 800; color: var(--accent); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.03em; }
+
+    /* ==========================================================================
+       Responsive Breakpoints
+       ========================================================================== */
+    @media (max-width: 920px) {
+      .controls-grid, .compare-grid, .concept-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .mode-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .choice-grid-3 {
+        grid-template-columns: 1fr;
+      }
+      .presets-grid {
+        grid-template-columns: 1fr;
+      }
+      .canvas-wrapper {
+        height: 195px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-title-group">
+        <h1 class="app-title" data-i18n="appTitle">Sound Wave &amp; Voice Frequency Emulator</h1>
+        <p class="app-subtitle" data-i18n="appSubtitle">Classroom Projector Lab: Boy vs Girl Voice Pitch (Hz), Loudness &amp; Sound Waves</p>
+      </div>
+      <div class="header-actions">
+        <div class="lang-toggle" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="gu">ગુજરાતી</button>
+        </div>
+        <button id="headerActionBtn" class="btn-primary" type="button" aria-pressed="false">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span id="headerActionLabel">Start Microphone</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 4-Mode Navigation Tab Bar -->
+    <nav class="mode-tabs" role="tablist" aria-label="Emulator Modes">
+      <button type="button" class="mode-tab active" data-mode="live" role="tab" aria-selected="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+        <span data-i18n="tabLive">Live Voice: Boy vs Girl</span>
+      </button>
+      <button type="button" class="mode-tab" data-mode="voice" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span data-i18n="tabVoice">Human Voice Synth</span>
+      </button>
+      <button type="button" class="mode-tab" data-mode="pure" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12c3-8 6-8 10 0s7 8 10 0"/></svg>
+        <span data-i18n="tabPure">Pure Waves</span>
+      </button>
+      <button type="button" class="mode-tab" data-mode="reallife" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        <span data-i18n="tabRealLife">Real-Life Sounds</span>
+      </button>
+    </nav>
+
+    <!-- Main Live Waveform Canvas & HUD -->
+    <section class="canvas-card" aria-label="Live Waveform Visualization">
+      <div class="hud-bar">
+        <div class="hud-metrics">
+          <div class="hud-badge">
+            <span class="hud-label" data-i18n="hudFreq">Pitch (Hz)</span>
+            <span id="hudFreqVal" class="hud-val">-- Hz</span>
+          </div>
+          <div class="hud-badge">
+            <span class="hud-label" data-i18n="hudAmp">Volume</span>
+            <span id="hudAmpVal" class="hud-val">0%</span>
+          </div>
+          <div class="hud-badge">
+            <span class="hud-label" data-i18n="hudPeriod">Period</span>
+            <span id="hudPeriodVal" class="hud-val">-- ms</span>
+          </div>
+          <span id="hudVoicePill" class="voice-pill neutral">Quiet / Listening...</span>
+        </div>
+
+        <div class="hud-right">
+          <label class="checkbox-toggle">
+            <input id="showLabelsToggle" type="checkbox" checked />
+            <span data-i18n="showLabels">Show Wave Labels</span>
+          </label>
+          <div id="statusPill" class="status-pill">
+            <span class="dot"></span>
+            <span id="statusPillText">READY</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="canvas-wrapper">
+        <canvas id="waveformCanvas"></canvas>
+      </div>
+
+      <!-- Visual Voice Range Bar (60 Hz to 500 Hz) -->
+      <div class="freq-scale-container">
+        <div class="voice-bands-track">
+          <div class="band-male"></div>
+          <div class="band-female"></div>
+          <div class="band-child"></div>
+          <div id="liveFreqMarker" class="live-freq-marker"></div>
+        </div>
+        <div class="scale-ticks">
+          <span class="scale-tick tick-60">60 Hz</span>
+          <span class="scale-tick tick-100">100</span>
+          <span class="scale-tick tick-180">180</span>
+          <span class="scale-tick tick-255">255</span>
+          <span class="scale-tick tick-400">400</span>
+          <span class="scale-tick tick-500">500 Hz</span>
+        </div>
+        <div class="voice-legend">
+          <span class="legend-item">
+            <span class="legend-swatch swatch-male"></span>
+            <span data-i18n="rangeMale">Male Voice: 85–180 Hz</span>
+          </span>
+          <span class="legend-item">
+            <span class="legend-swatch swatch-female"></span>
+            <span data-i18n="rangeFemale">Female / Girl Voice: 165–255 Hz</span>
+          </span>
+          <span class="legend-item">
+            <span class="legend-swatch swatch-child"></span>
+            <span data-i18n="rangeChild">High Child Voice: 255–450+ Hz</span>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 1: LIVE VOICE: BOY VS GIRL
+         ====================================================================== -->
+    <section id="section-live" class="tab-section active">
+      <!-- Mic & Audio Upload Controls Card -->
+      <div class="card">
+        <div class="live-controls-bar">
+          <div class="live-btn-group">
+            <button id="micMainBtn" class="btn-primary" type="button">
+              <span class="pulse-dot"></span>
+              <span id="micMainBtnLabel" data-i18n="startMic">Start Microphone</span>
+            </button>
+            <label for="audioFileInput" class="btn-secondary" role="button" tabindex="0">
+              <span>📁</span>
+              <span data-i18n="uploadClipBtn">Upload Voice Clip (MP3 / WAV / M4A)</span>
+            </label>
+            <input id="audioFileInput" type="file" accept="audio/*" style="display:none;" />
+          </div>
+
+          <div class="meter-box">
+            <div class="meter-header">
+              <span data-i18n="liveVolLabel">Live Volume / Amplitude</span>
+              <span id="liveMeterText">0%</span>
+            </div>
+            <div class="mic-meter-track">
+              <div id="liveMeterFill" class="mic-meter-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Smart Microphone Permission Diagnostics -->
+        <div id="micDiagnosticBox" class="diagnostic-box" role="alert">
+          <h3 id="micDiagTitle">Microphone Blocked</h3>
+          <p id="micDiagReason"></p>
+          <ol id="micDiagSteps"></ol>
+        </div>
+
+        <!-- Uploaded Audio Clip Player Bar -->
+        <div id="clipPlayerBar" class="clip-player-bar">
+          <div class="clip-filename">
+            <span>🎵</span>
+            <span id="clipFileName">recording.mp3</span>
+          </div>
+          <div class="clip-controls">
+            <button id="clipPlayBtn" type="button" class="btn-small" data-i18n="clipPlay">▶ Play</button>
+            <button id="clipPauseBtn" type="button" class="btn-small" data-i18n="clipPause">⏸ Pause</button>
+            <button id="clipStopBtn" type="button" class="btn-small" data-i18n="clipStop">⏹ Stop</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Boy vs Girl Side-by-Side Comparison Panel -->
+      <div class="compare-grid">
+        <!-- Left Card: Girl's Voice -->
+        <div class="compare-card girl-card">
+          <div class="compare-card-header">
+            <span class="compare-title" data-i18n="girlCardTitle">👧 Girl's Voice (છોકરીનો અવાજ)</span>
+            <span id="girlHzBadge" class="compare-hz-badge">-- Hz</span>
+          </div>
+          <div class="mini-canvas-wrap">
+            <canvas id="girlMiniCanvas"></canvas>
+            <div id="girlPlaceholder" class="mini-placeholder" data-i18n="girlPlaceholder">Start Mic or Clip, then click "Capture Girl (3 sec)"</div>
+          </div>
+          <div class="compare-actions">
+            <button id="captureGirlBtn" type="button" class="btn-capture-girl" data-i18n="captureGirlBtn">Capture Girl (3 sec)</button>
+            <button id="demoGirlBtn" type="button" class="btn-small" data-i18n="demoGirlBtn">Demo: Girl (260 Hz)</button>
+            <button id="clearGirlBtn" type="button" class="btn-small" data-i18n="clearBtn">Clear</button>
+          </div>
+        </div>
+
+        <!-- Right Card: Boy's Voice -->
+        <div class="compare-card boy-card">
+          <div class="compare-card-header">
+            <span class="compare-title" data-i18n="boyCardTitle">👦 Boy's Voice (છોકરાનો અવાજ)</span>
+            <span id="boyHzBadge" class="compare-hz-badge">-- Hz</span>
+          </div>
+          <div class="mini-canvas-wrap">
+            <canvas id="boyMiniCanvas"></canvas>
+            <div id="boyPlaceholder" class="mini-placeholder" data-i18n="boyPlaceholder">Start Mic or Clip, then click "Capture Boy (3 sec)"</div>
+          </div>
+          <div class="compare-actions">
+            <button id="captureBoyBtn" type="button" class="btn-capture-boy" data-i18n="captureBoyBtn">Capture Boy (3 sec)</button>
+            <button id="demoBoyBtn" type="button" class="btn-small" data-i18n="demoBoyBtn">Demo: Boy (135 Hz)</button>
+            <button id="clearBoyBtn" type="button" class="btn-small" data-i18n="clearBtn">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comparison Result Banner -->
+      <div id="comparisonBanner" class="comparison-banner">
+        <div id="comparisonBannerTitle" class="comparison-banner-title"></div>
+        <div id="comparisonBannerSub" class="comparison-banner-sub"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TABS 2 & 3 SHARED SYNTHESIS CONTROLS (Human Voice Synth / Pure Waves)
+         ====================================================================== -->
+    <section id="section-synth" class="tab-section">
+      <div class="controls-grid">
+        <!-- Left Card: Sliders & Voice Presets -->
+        <div class="card">
+          <div class="control-group">
+            <div class="control-header">
+              <label for="freqSlider" class="control-label" data-i18n="freqLabel">Frequency (Pitch)</label>
+              <span id="freqReadout" class="control-readout">140 Hz</span>
+            </div>
+            <input id="freqSlider" type="range" min="60" max="500" step="1" value="140" />
+            <div class="slider-endpoints">
+              <span>60 Hz</span>
+              <span>500 Hz</span>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <label for="ampSlider" class="control-label" data-i18n="ampLabel">Wave Height (Volume / Amplitude)</label>
+              <span id="ampReadout" class="control-readout">70%</span>
+            </div>
+            <input id="ampSlider" type="range" min="0" max="100" step="1" value="70" />
+            <div class="slider-endpoints">
+              <span data-i18n="ampQuiet">0% — Quiet (Silent)</span>
+              <span data-i18n="ampLoud">100% — Full Loud Volume</span>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label" data-i18n="presetsTitle">Quick Voice Presets</span>
+            <div class="presets-grid">
+              <button type="button" class="preset-btn" data-freq="100">
+                <span class="preset-title" data-i18n="presetDeepMale">Deep Male Voice</span>
+                <span class="preset-hz">100 Hz</span>
+              </button>
+              <button type="button" class="preset-btn active" data-freq="140">
+                <span class="preset-title" data-i18n="presetAvgMale">Average Male</span>
+                <span class="preset-hz">140 Hz</span>
+              </button>
+              <button type="button" class="preset-btn" data-freq="210">
+                <span class="preset-title" data-i18n="presetFemale">Female Voice</span>
+                <span class="preset-hz">210 Hz</span>
+              </button>
+              <button type="button" class="preset-btn" data-freq="300">
+                <span class="preset-title" data-i18n="presetChild">Child Voice</span>
+                <span class="preset-hz">300 Hz</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Card: Mode-Specific Synth Controls -->
+        <div class="card">
+          <!-- Tab 2 Sub-panel: Human Voice Synth -->
+          <div id="subpanel-voice" style="display:flex; flex-direction:column; gap:14px;">
+            <div class="control-group">
+              <span class="control-label" data-i18n="vowelSelectLabel">Select Human Vowel Sound</span>
+              <div class="choice-grid-3">
+                <button type="button" class="choice-btn active" data-vowel="aaa">
+                  <span>Aaaa (આ)</span>
+                  <span class="choice-sub" data-i18n="vowelAaaSub">Open Voice</span>
+                </button>
+                <button type="button" class="choice-btn" data-vowel="ooo">
+                  <span>Oooo (ઓ)</span>
+                  <span class="choice-sub" data-i18n="vowelOooSub">Round Voice</span>
+                </button>
+                <button type="button" class="choice-btn" data-vowel="eee">
+                  <span>Eeee (ઈ)</span>
+                  <span class="choice-sub" data-i18n="vowelEeeSub">Bright Voice</span>
+                </button>
+              </div>
+            </div>
+            <div class="info-box" data-i18n-html="voiceInfoHtml">
+              <strong>How Human Voice Works:</strong> Vocal cords vibrate like a sawtooth wave, and your throat &amp; mouth shape it into vowels. Slide Frequency from <strong>100 Hz</strong> to <strong>300 Hz</strong> to hear a deep male voice transform into a female and child voice!
+            </div>
+          </div>
+
+          <!-- Tab 3 Sub-panel: Pure Waves -->
+          <div id="subpanel-pure" style="display:none; flex-direction:column; gap:14px;">
+            <div class="control-group">
+              <span class="control-label" data-i18n="waveSelectLabel">Wave Type Selector</span>
+              <div class="choice-grid-3">
+                <button type="button" class="choice-btn" data-wave="sine">
+                  <svg class="wave-icon" viewBox="0 0 40 24"><path d="M 2 12 C 8 2, 14 2, 20 12 C 26 22, 32 22, 38 12"/></svg>
+                  <span data-i18n="waveSine">Sine</span>
+                </button>
+                <button type="button" class="choice-btn" data-wave="triangle">
+                  <svg class="wave-icon" viewBox="0 0 40 24"><polyline points="2,12 11,3 29,21 38,12"/></svg>
+                  <span data-i18n="waveTriangle">Triangle</span>
+                </button>
+                <button type="button" class="choice-btn active" data-wave="sawtooth">
+                  <svg class="wave-icon" viewBox="0 0 40 24"><polyline points="2,20 20,4 20,20 38,4"/></svg>
+                  <span data-i18n="waveSawtooth">Sawtooth</span>
+                </button>
+              </div>
+            </div>
+
+            <label class="checkbox-toggle">
+              <input id="bassBoostToggle" type="checkbox" checked />
+              <span data-i18n="bassBoostLabel">Speaker Bass Boost (Makes 60–180 Hz clear on laptop/projector speakers)</span>
+            </label>
+
+            <div class="info-box" id="pureWaveInfoBox"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 4: REAL-LIFE SOUNDS
+         ====================================================================== -->
+    <section id="section-reallife" class="tab-section">
+      <div class="card">
+        <div class="control-group">
+          <span class="control-label" data-i18n="realLifeTitle">Compare Low Pitch (Thick/Heavy) vs High Pitch (Thin/Sharp)</span>
+          <div class="choice-grid-3">
+            <button type="button" class="choice-btn active" data-realsound="dhol">
+              <span style="font-size:1.7rem;">🥁</span>
+              <span data-i18n="soundDhol">Dhol / Bass Drum</span>
+              <span class="choice-sub" data-i18n="soundDholSub">~85 Hz — Thick / Heavy</span>
+            </button>
+            <button type="button" class="choice-btn" data-realsound="mosquito">
+              <span style="font-size:1.7rem;">🦟</span>
+              <span data-i18n="soundMosquito">Mosquito Buzz</span>
+              <span class="choice-sub" data-i18n="soundMosquitoSub">~600 Hz — High Buzz</span>
+            </button>
+            <button type="button" class="choice-btn" data-realsound="whistle">
+              <span style="font-size:1.7rem;">🐦</span>
+              <span data-i18n="soundWhistle">Whistle / Bird</span>
+              <span class="choice-sub" data-i18n="soundWhistleSub">~1600 Hz — Very Thin / Sharp</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="info-box" data-i18n-html="realLifeInfoHtml">
+          <strong>Classroom Comparison:</strong> A <strong>Dhol (~85 Hz)</strong> vibrates slowly, making wide waves and a deep, heavy sound (જાડો અવાજ). A <strong>Mosquito (~600 Hz)</strong> and <strong>Whistle/Bird (~1600 Hz)</strong> vibrate very fast, making tightly packed waves and a thin, sharp sound (પાતળો/તીણો અવાજ).
+        </div>
+      </div>
+    </section>
+
+    <!-- Student Concept Summary Strip -->
+    <footer class="concept-strip" aria-label="Key Acoustic Concepts">
+      <div class="concept-item">
+        <span class="concept-title" data-i18n="conceptFreqTitle">Frequency (Hz) = Pitch</span>
+        <span data-i18n="conceptFreqDesc">More waves per second = Higher, thinner voice (Girl/Child). Fewer waves = Deeper, heavier voice (Boy/Man).</span>
+      </div>
+      <div class="concept-item">
+        <span class="concept-title" data-i18n="conceptAmpTitle">Amplitude (Height) = Loudness</span>
+        <span data-i18n="conceptAmpDesc">Taller waves carry more energy and sound louder. Shorter waves sound softer.</span>
+      </div>
+      <div class="concept-item">
+        <span class="concept-title" data-i18n="conceptVocalTitle">Human Vocal Cords</span>
+        <span data-i18n="conceptVocalDesc">Thicker, longer vocal cords vibrate slower (Male: 85–180 Hz). Shorter cords vibrate faster (Female &amp; Child).</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * Sound Wave & Voice Frequency Emulator — Classroom Projector Edition
+     * Zero-dependency Single-File Web Audio API + High-DPI Canvas + Autocorrelation Pitch Detection
+     */
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // Internationalization (English / Gujarati)
+      // =========================================================================
+      const I18N = {
+        en: {
+          appTitle: 'Sound Wave & Voice Frequency Emulator',
+          appSubtitle: 'Classroom Projector Lab: Boy vs Girl Voice Pitch (Hz), Loudness & Sound Waves',
+          tabLive: 'Live Voice: Boy vs Girl',
+          tabVoice: 'Human Voice Synth',
+          tabPure: 'Pure Waves',
+          tabRealLife: 'Real-Life Sounds',
+          startMic: 'Start Microphone',
+          stopMic: 'Stop Microphone',
+          playSound: 'Play Sound',
+          stopSound: 'Stop Sound',
+          hudFreq: 'Pitch (Hz)',
+          hudAmp: 'Volume',
+          hudPeriod: 'Period',
+          showLabels: 'Show Wave Labels',
+          statusReady: 'READY',
+          statusMicLive: 'MIC LIVE',
+          statusClipLive: 'AUDIO CLIP LIVE',
+          statusAudioLive: 'LIVE AUDIO',
+          rangeMale: 'Male Voice: 85–180 Hz',
+          rangeFemale: 'Female / Girl Voice: 165–255 Hz',
+          rangeChild: 'High Child Voice: 255–450+ Hz',
+          uploadClipBtn: 'Upload Voice Clip (MP3 / WAV / M4A)',
+          liveVolLabel: 'Live Volume / Amplitude',
+          clipPlay: '▶ Play',
+          clipPause: '⏸ Pause',
+          clipStop: '⏹ Stop',
+          girlCardTitle: "👧 Girl's Voice (છોકરીનો અવાજ)",
+          boyCardTitle: "👦 Boy's Voice (છોકરાનો અવાજ)",
+          girlPlaceholder: 'Start Mic or Clip, then click "Capture Girl (3 sec)"',
+          boyPlaceholder: 'Start Mic or Clip, then click "Capture Boy (3 sec)"',
+          captureGirlBtn: 'Capture Girl (3 sec)',
+          captureBoyBtn: 'Capture Boy (3 sec)',
+          capturing: 'Capturing...',
+          demoGirlBtn: 'Demo: Girl (260 Hz)',
+          demoBoyBtn: 'Demo: Boy (135 Hz)',
+          clearBtn: 'Clear',
+          freqLabel: 'Frequency (Pitch)',
+          ampLabel: 'Wave Height (Volume / Amplitude)',
+          ampQuiet: '0% — Quiet (Silent)',
+          ampLoud: '100% — Full Loud Volume',
+          presetsTitle: 'Quick Voice Presets',
+          presetDeepMale: 'Deep Male Voice',
+          presetAvgMale: 'Average Male',
+          presetFemale: 'Female Voice',
+          presetChild: 'Child Voice',
+          vowelSelectLabel: 'Select Human Vowel Sound',
+          vowelAaaSub: 'Open Voice',
+          vowelOooSub: 'Round Voice',
+          vowelEeeSub: 'Bright Voice',
+          voiceInfoHtml: '<strong>How Human Voice Works:</strong> Vocal cords vibrate like a sawtooth wave, and your throat &amp; mouth shape it into vowels. Slide Frequency from <strong>100 Hz</strong> to <strong>300 Hz</strong> to hear a deep male voice transform into a female and child voice!',
+          waveSelectLabel: 'Wave Type Selector',
+          waveSine: 'Sine',
+          waveTriangle: 'Triangle',
+          waveSawtooth: 'Sawtooth',
+          bassBoostLabel: 'Speaker Bass Boost (Makes 60–180 Hz clear on laptop/projector speakers)',
+          pureSawInfo: '<strong>Sawtooth Wave (Closest to Human Vocal Cords):</strong> Rich in harmonics, just like raw vocal cords buzzing before your throat and mouth shape it into speech.',
+          pureTriInfo: '<strong>Triangle Wave (Soft & Hollow):</strong> Gentle harmonics, similar to a flute. Switch to Sawtooth for the closest match to vocal cords.',
+          pureSineInfo: '<strong>Sine Wave (Pure Tone):</strong> Single frequency with no harmonics—like a tuning fork. (Speaker Bass Boost helps small speakers reproduce low Hz clearly.)',
+          realLifeTitle: 'Compare Low Pitch (Thick/Heavy) vs High Pitch (Thin/Sharp)',
+          soundDhol: 'Dhol / Bass Drum',
+          soundDholSub: '~85 Hz — Thick / Heavy',
+          soundMosquito: 'Mosquito Buzz',
+          soundMosquitoSub: '~600 Hz — High Buzz',
+          soundWhistle: 'Whistle / Bird',
+          soundWhistleSub: '~1600 Hz — Very Thin / Sharp',
+          realLifeInfoHtml: '<strong>Classroom Comparison:</strong> A <strong>Dhol (~85 Hz)</strong> vibrates slowly, making wide waves and a deep, heavy sound (જાડો અવાજ). A <strong>Mosquito (~600 Hz)</strong> and <strong>Whistle/Bird (~1600 Hz)</strong> vibrate very fast, making tightly packed waves and a thin, sharp sound (પાતળો/તીણો અવાજ).',
+          conceptFreqTitle: 'Frequency (Hz) = Pitch',
+          conceptFreqDesc: 'More waves per second = Higher, thinner voice (Girl/Child). Fewer waves = Deeper, heavier voice (Boy/Man).',
+          conceptAmpTitle: 'Amplitude (Height) = Loudness',
+          conceptAmpDesc: 'Taller waves carry more energy and sound louder. Shorter waves sound softer.',
+          conceptVocalTitle: 'Human Vocal Cords',
+          conceptVocalDesc: 'Thicker, longer vocal cords vibrate slower (Male: 85–180 Hz). Shorter cords vibrate faster (Female & Child).',
+          catSilent: 'Quiet / Listening...',
+          catDeepMale: 'Deep Male (85–180 Hz)',
+          catFemale: 'Female / Girl (165–255 Hz)',
+          catChild: 'High Child Voice (255–450+ Hz)',
+          catSubBass: 'Very Deep / Bass',
+          canvasWavelength: 'Wavelength (Closer = High Pitch, Wider = Deep)',
+          canvasAmplitude: 'Amplitude (Taller = Louder)',
+          diagTitleIframe: 'Microphone Blocked Inside Preview Window',
+          diagReasonIframe: 'Browser security blocks microphone access inside embedded preview windows (iframes).',
+          diagStep1: 'Save/Download this HTML file to your computer and open it directly in Chrome or Edge (or via localhost).',
+          diagStep2: 'OR use the "Upload Voice Clip" button above right now — no microphone permission needed! You can also use the "Demo" buttons below.',
+          diagTitleFile: 'Microphone Blocked on Local File',
+          diagReasonFile: 'Some browsers restrict microphone access on file:// URLs or permission was denied.',
+          diagTitleDenied: 'Microphone Permission Denied',
+          diagReasonDenied: 'Click the lock/microphone icon in your browser address bar, select "Allow", and try again.',
+          needSourceMsg: 'Please start the Microphone or play an Uploaded Voice Clip first (or click the Demo button!).'
+        },
+        gu: {
+          appTitle: 'ધ્વનિ તરંગ અને અવાજ ફ્રીક્વન્સી એમ્યુલેટર',
+          appSubtitle: 'ક્લાસરૂમ પ્રોજેક્ટર લેબ: છોકરો વિરુદ્ધ છોકરી અવાજની પિચ (Hz), મોટાઈ અને તરંગો',
+          tabLive: 'લાઈવ અવાજ: છોકરો vs છોકરી',
+          tabVoice: 'માનવ અવાજ સિન્થ',
+          tabPure: 'શુદ્ધ તરંગો',
+          tabRealLife: 'વાસ્તવિક અવાજો',
+          startMic: 'માઈક્રોફોન ચાલુ કરો',
+          stopMic: 'માઈક્રોફોન બંધ કરો',
+          playSound: 'અવાજ ચાલુ કરો',
+          stopSound: 'અવાજ બંધ કરો',
+          hudFreq: 'પિચ (Hz)',
+          hudAmp: 'અવાજ (ઊંચાઈ)',
+          hudPeriod: 'આવર્તકાળ',
+          showLabels: 'તરંગના નામ બતાવો',
+          statusReady: 'તૈયાર',
+          statusMicLive: 'માઈક ચાલુ છે',
+          statusClipLive: 'ઓડિયો ક્લિપ ચાલુ છે',
+          statusAudioLive: 'અવાજ ચાલુ છે',
+          rangeMale: 'પુરુષ / છોકરાનો અવાજ: 85–180 Hz',
+          rangeFemale: 'સ્ત્રી / છોકરીનો અવાજ: 165–255 Hz',
+          rangeChild: 'બાળકનો પાતળો અવાજ: 255–450+ Hz',
+          uploadClipBtn: 'અવાજની ક્લિપ અપલોડ કરો (MP3 / WAV)',
+          liveVolLabel: 'લાઈવ અવાજનું સ્તર (ઊંચાઈ)',
+          clipPlay: '▶ ચાલુ કરો',
+          clipPause: '⏸ થોભો',
+          clipStop: '⏹ બંધ કરો',
+          girlCardTitle: '👧 છોકરીનો અવાજ (Girl)',
+          boyCardTitle: '👦 છોકરાનો અવાજ (Boy)',
+          girlPlaceholder: 'માઈક કે ક્લિપ ચાલુ કરી "છોકરીનો અવાજ નોંધો (3 સે.)" દબાવો',
+          boyPlaceholder: 'માઈક કે ક્લિપ ચાલુ કરી "છોકરાનો અવાજ નોંધો (3 સે.)" દબાવો',
+          captureGirlBtn: 'છોકરીનો અવાજ નોંધો (3 સે.)',
+          captureBoyBtn: 'છોકરાનો અવાજ નોંધો (3 સે.)',
+          capturing: 'નોંધાઈ રહ્યું છે...',
+          demoGirlBtn: 'ડેમો: છોકરી (260 Hz)',
+          demoBoyBtn: 'ડેમો: છોકરો (135 Hz)',
+          clearBtn: 'સાફ કરો',
+          freqLabel: 'ફ્રીક્વન્સી (પિચ / જાડો-પાતળો અવાજ)',
+          ampLabel: 'તરંગની ઊંચાઈ (ધીમો / મોટો અવાજ)',
+          ampQuiet: '0% — ધીમો અવાજ (શાંત)',
+          ampLoud: '100% — મોટો અવાજ',
+          presetsTitle: 'ઝડપી અવાજ પસંદગી (પ્રીસેટ્સ)',
+          presetDeepMale: 'જાડો પુરુષ અવાજ',
+          presetAvgMale: 'સામાન્ય પુરુષ',
+          presetFemale: 'સ્ત્રીનો અવાજ',
+          presetChild: 'બાળકનો અવાજ',
+          vowelSelectLabel: 'માનવ અવાજનો સ્વર પસંદ કરો',
+          vowelAaaSub: 'ખુલ્લો અવાજ',
+          vowelOooSub: 'ગોળ અવાજ',
+          vowelEeeSub: 'તીણો અવાજ',
+          voiceInfoHtml: '<strong>માનવ અવાજ કેવી રીતે બને છે?</strong> આપણા ગળાના સ્વરતંતુઓ સોટૂથ તરંગ જેવું કંપન કરે છે અને મોં તેને "આ, ઓ, ઈ" સ્વરમાં ફેરવે છે. <strong>100 Hz</strong> થી <strong>300 Hz</strong> તરફ સ્લાઈડર ફેરવીને જાડા પુરુષ અવાજમાંથી સ્ત્રી અને બાળકનો પાતળો અવાજ સાંભળો!',
+          waveSelectLabel: 'તરંગનો પ્રકાર પસંદ કરો',
+          waveSine: 'સાઈન (Sine)',
+          waveTriangle: 'ત્રિકોણ (Triangle)',
+          waveSawtooth: 'સોટૂથ (Sawtooth)',
+          bassBoostLabel: 'સ્પીકર બાસ બૂસ્ટ (લેપટોપ/પ્રોજેક્ટરમાં 60–180 Hz અવાજ સ્પષ્ટ સંભળાય)',
+          pureSawInfo: '<strong>સોટૂથ તરંગ (માનવ સ્વરતંતુની સૌથી નજીક):</strong> તેમાં અનેક હાર્મોનિક્સ હોય છે, જે બિલકુલ માણસના ગળાના કંપન જેવો અવાજ બનાવે છે.',
+          pureTriInfo: '<strong>ત્રિકોણ તરંગ (નરમ અવાજ):</strong> વાંસળી જેવો હળવો અવાજ આપે છે. માનવ સ્વરતંતુ જેવા અવાજ માટે સોટૂથ પસંદ કરો.',
+          pureSineInfo: '<strong>સાઈન તરંગ (શુદ્ધ સ્વર):</strong> ફક્ત એક જ ફ્રીક્વન્સીનો અવાજ. (બાસ બૂસ્ટ નાના સ્પીકરમાં ઓછા Hz નો અવાજ સ્પષ્ટ કરે છે.)',
+          realLifeTitle: 'જાડો (ઓછા Hz) વિરુદ્ધ પાતળો (વધુ Hz) અવાજ',
+          soundDhol: 'ઢોલ (Dhol)',
+          soundDholSub: '~85 Hz — જાડો / ભારે અવાજ',
+          soundMosquito: 'મચ્છરનો ગણગણાટ',
+          soundMosquitoSub: '~600 Hz — તીણો ગણગણાટ',
+          soundWhistle: 'સીટી / પક્ષી',
+          soundWhistleSub: '~1600 Hz — ખૂબ પાતળો / તીણો',
+          realLifeInfoHtml: '<strong>ક્લાસરૂમ સરખામણી:</strong> <strong>ઢોલ (~85 Hz)</strong> ધીમે કંપન કરે છે, જેનાથી તરંગો દૂર-દૂર અને અવાજ જાડો/ભારે બને છે. <strong>મચ્છર (~600 Hz)</strong> અને <strong>સીટી/પક્ષી (~1600 Hz)</strong> ખૂબ ઝડપથી કંપન કરે છે, જેનાથી તરંગો નજીક અને અવાજ પાતળો/તીણો બને છે.',
+          conceptFreqTitle: 'ફ્રીક્વન્સી (Hz) = પિચ (જાડો/પાતળો)',
+          conceptFreqDesc: 'વધુ તરંગો = પાતળો અને તીણો અવાજ (છોકરી/બાળક). ઓછા તરંગો = જાડો અને ભારે અવાજ (છોકરો/પુરુષ).',
+          conceptAmpTitle: 'કંપવિસ્તાર (ઊંચાઈ) = અવાજની મોટાઈ',
+          conceptAmpDesc: 'ઊંચા તરંગો = મોટો અવાજ. નીચા તરંગો = ધીમો અવાજ.',
+          conceptVocalTitle: 'માનવ સ્વરતંતુ (Vocal Cords)',
+          conceptVocalDesc: 'જાડા સ્વરતંતુ ધીમે કંપન કરે (પુરુષ: 85–180 Hz). નાના સ્વરતંતુ ઝડપથી કંપન કરે (સ્ત્રી અને બાળક).',
+          catSilent: 'શાંત / સાંભળી રહ્યા છીએ...',
+          catDeepMale: 'પુરુષ / છોકરો (85–180 Hz)',
+          catFemale: 'સ્ત્રી / છોકરી (165–255 Hz)',
+          catChild: 'બાળકનો ઊંચો અવાજ (255–450+ Hz)',
+          catSubBass: 'ખૂબ જાડો / ભારે અવાજ',
+          canvasWavelength: 'તરંગલંબાઈ (નજીક = પાતળો, દૂર = જાડો)',
+          canvasAmplitude: 'કંપવિસ્તાર (ઊંચો = મોટો અવાજ)',
+          diagTitleIframe: 'પ્રીવ્યૂ વિન્ડોમાં માઈક્રોફોન બ્લોક છે',
+          diagReasonIframe: 'સુરક્ષાના કારણોસર બ્રાઉઝર પ્રીવ્યૂ વિન્ડો (iframe) ની અંદર માઈક્રોફોનની પરવાનગી આપતું નથી.',
+          diagStep1: 'આ HTML ફાઈલને તમારા કમ્પ્યુટરમાં સેવ/ડાઉનલોડ કરો અને તેને સીધી Chrome અથવા Edge માં ખોલો.',
+          diagStep2: 'અથવા ઉપર આપેલા "અવાજની ક્લિપ અપલોડ કરો" બટનનો ઉપયોગ કરો (માઈક પરવાનગી વગર ચાલશે), અથવા નીચેના "ડેમો" બટન અજમાવો.',
+          diagTitleFile: 'લોકલ ફાઈલમાં માઈક્રોફોન બ્લોક છે',
+          diagReasonFile: 'કેટલાક બ્રાઉઝર file:// પર માઈક્રોફોન રોકે છે અથવા પરવાનગી નકારવામાં આવી છે.',
+          diagTitleDenied: 'માઈક્રોફોનની પરવાનગી મળી નથી',
+          diagReasonDenied: 'બ્રાઉઝરના એડ્રેસ બારમાં લોક/માઈક આઈકોન પર ક્લિક કરીને "Allow" પસંદ કરો.',
+          needSourceMsg: 'કૃપા કરીને પહેલા માઈક્રોફોન ચાલુ કરો અથવા ઓડિયો ક્લિપ ચલાવો (અથવા ડેમો બટન દબાવો!).'
+        }
+      };
+
+      // =========================================================================
+      // Application State
+      // =========================================================================
+      const state = {
+        lang: 'en',
+        mode: 'live',         // 'live' | 'voice' | 'pure' | 'reallife'
+        frequency: 140,       // Synth slider Hz (60 - 500)
+        amplitude: 70,        // Synth slider % (0 - 100)
+        vowel: 'aaa',         // 'aaa' | 'ooo' | 'eee'
+        waveType: 'sawtooth', // 'sine' | 'triangle' | 'sawtooth'
+        bassBoost: true,
+        realSound: 'dhol',    // 'dhol' | 'mosquito' | 'whistle'
+        showLabels: true,
+
+        // Active playback states
+        isMicActive: false,
+        isClipPlaying: false,
+        isSynthPlaying: false,
+
+        // Live detected pitch & volume (from Mic or Uploaded Clip)
+        liveFreq: 0,
+        liveVol: 0,
+
+        // Boy vs Girl captured snapshots
+        girlCapture: null,    // { hz: number, wave: Float32Array }
+        boyCapture: null,     // { hz: number, wave: Float32Array }
+        capturingTarget: null,// 'girl' | 'boy' | null
+        captureSamples: [],
+        captureWaveSnap: null,
+
+        // Visual animation smoothing
+        visualFreq: 140,
+        visualAmp: 70,
+        phase: 0,
+        lastTs: 0
+      };
+
+      const VOWEL_FORMANTS = {
+        aaa: [{ f: 730, q: 6.5, g: 1.0 }, { f: 1090, q: 8.0, g: 0.75 }, { f: 2440, q: 10.0, g: 0.35 }],
+        ooo: [{ f: 480, q: 6.5, g: 1.0 }, { f: 850, q: 8.0, g: 0.65 }, { f: 2400, q: 10.0, g: 0.25 }],
+        eee: [{ f: 270, q: 7.0, g: 1.0 }, { f: 2290, q: 9.0, g: 0.85 }, { f: 3010, q: 11.0, g: 0.45 }]
+      };
+
+      // =========================================================================
+      // Web Audio API Engine
+      // =========================================================================
+      let audioCtx = null;
+      let compressor = null;
+      let masterGain = null;
+      let analyser = null;
+      let timeDomainBuf = null;
+
+      // Mic nodes
+      let micStream = null;
+      let micSource = null;
+
+      // Uploaded Audio Clip nodes
+      let clipAudioBuffer = null;
+      let clipSource = null;
+      let clipStartTime = 0;
+      let clipPauseOffset = 0;
+
+      // Synth nodes
+      let activeSynthNodes = [];
+      let voiceEngine = null;
+      let pureEngine = null;
+      let realLifeTimer = null;
+
+      function ensureAudioContext() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+
+          compressor = audioCtx.createDynamicsCompressor();
+          compressor.threshold.value = -10;
+          compressor.knee.value = 12;
+          compressor.ratio.value = 8;
+          compressor.attack.value = 0.003;
+          compressor.release.value = 0.1;
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.9;
+
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 2048;
+          analyser.smoothingTimeConstant = 0.8;
+          timeDomainBuf = new Float32Array(analyser.fftSize);
+
+          compressor.connect(masterGain);
+          masterGain.connect(analyser);
+          analyser.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      }
+
+      function getLoudnessCompensatedGain(hz, ampPercent, modeType) {
+        if (ampPercent <= 0) return 0.0001;
+        const normAmp = Math.pow(ampPercent / 100, 1.15);
+        const clampedHz = Math.max(60, Math.min(500, hz));
+        const lowBoost = 1.0 + 1.8 * Math.pow((500 - clampedHz) / 440, 2.2);
+        const baseScale = modeType === 'voice' ? 0.55 : 0.42;
+        return Math.min(normAmp * baseScale * lowBoost, 1.45);
+      }
+
+      function getVocalTractScale(hz) {
+        if (hz <= 140) return 0.88 + ((hz - 80) / 60) * 0.12;
+        if (hz <= 210) return 1.0 + ((hz - 140) / 70) * 0.18;
+        return 1.18 + Math.min((hz - 210) / 90, 1.25) * 0.17;
+      }
+
+      function stopMicrophone() {
+        if (micStream) {
+          micStream.getTracks().forEach((t) => t.stop());
+          micStream = null;
+        }
+        if (micSource) {
+          try { micSource.disconnect(); } catch (_) {}
+          micSource = null;
+        }
+        state.isMicActive = false;
+        if (!state.isClipPlaying) {
+          state.liveFreq = 0;
+          state.liveVol = 0;
+        }
+        updateAllActionButtons();
+      }
+
+      function stopClip(resetOffset = true) {
+        if (clipSource) {
+          try {
+            clipSource.onended = null;
+            clipSource.stop();
+            clipSource.disconnect();
+          } catch (_) {}
+          clipSource = null;
+        }
+        if (resetOffset) clipPauseOffset = 0;
+        state.isClipPlaying = false;
+        if (!state.isMicActive) {
+          state.liveFreq = 0;
+          state.liveVol = 0;
+        }
+        updateAllActionButtons();
+      }
+
+      function stopSynth() {
+        if (realLifeTimer) {
+          clearInterval(realLifeTimer);
+          realLifeTimer = null;
+        }
+        if (audioCtx && (voiceEngine || pureEngine)) {
+          const now = audioCtx.currentTime;
+          const fadeGain = voiceEngine ? voiceEngine.outGain : pureEngine.outGain;
+          const nodes = activeSynthNodes.slice();
+          activeSynthNodes = [];
+          voiceEngine = null;
+          pureEngine = null;
+          try {
+            fadeGain.gain.cancelScheduledValues(now);
+            fadeGain.gain.setValueAtTime(Math.max(fadeGain.gain.value, 0.0001), now);
+            fadeGain.gain.linearRampToValueAtTime(0.0001, now + 0.035);
+          } catch (_) {}
+          setTimeout(() => {
+            nodes.forEach((n) => {
+              try { if (n.stop) n.stop(); } catch (_) {}
+              try { if (n.disconnect) n.disconnect(); } catch (_) {}
+            });
+          }, 50);
+        } else {
+          activeSynthNodes.forEach((n) => {
+            try { if (n.stop) n.stop(); } catch (_) {}
+            try { if (n.disconnect) n.disconnect(); } catch (_) {}
+          });
+          activeSynthNodes = [];
+          voiceEngine = null;
+          pureEngine = null;
+        }
+        state.isSynthPlaying = false;
+        updateAllActionButtons();
+      }
+
+      function stopEverything() {
+        stopMicrophone();
+        stopClip(true);
+        stopSynth();
+      }
+
+      // --- Microphone Start + Smart Diagnostics ---
+      async function startMicrophone() {
+        hideDiagnostic();
+        stopClip(false);
+        stopSynth();
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showDiagnostic('iframe');
+          return;
+        }
+
+        try {
+          ensureAudioContext();
+          micStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false }
+          });
+          micSource = audioCtx.createMediaStreamSource(micStream);
+          // Connect ONLY to analyser (never destination, prevents feedback)
+          micSource.connect(analyser);
+          state.isMicActive = true;
+          updateAllActionButtons();
+        } catch (err) {
+          console.warn('Mic access error:', err);
+          const inIframe = window.self !== window.top;
+          const isFile = window.location.protocol === 'file:';
+          if (inIframe) showDiagnostic('iframe');
+          else if (isFile) showDiagnostic('file');
+          else showDiagnostic('denied');
+          state.isMicActive = false;
+          updateAllActionButtons();
+        }
+      }
+
+      // --- Uploaded Audio Clip Playback ---
+      function playClip() {
+        if (!clipAudioBuffer) return;
+        stopMicrophone();
+        stopSynth();
+        ensureAudioContext();
+
+        if (state.isClipPlaying) return;
+
+        clipSource = audioCtx.createBufferSource();
+        clipSource.buffer = clipAudioBuffer;
+        clipSource.connect(analyser);
+        // analyser is already connected to audioCtx.destination
+
+        const offset = clipPauseOffset % clipAudioBuffer.duration;
+        clipStartTime = audioCtx.currentTime - offset;
+        clipSource.start(0, offset);
+        state.isClipPlaying = true;
+        updateAllActionButtons();
+
+        clipSource.onended = () => {
+          if (state.isClipPlaying) {
+            state.isClipPlaying = false;
+            clipPauseOffset = 0;
+            state.liveFreq = 0;
+            state.liveVol = 0;
+            updateAllActionButtons();
+          }
+        };
+      }
+
+      function pauseClip() {
+        if (!state.isClipPlaying || !audioCtx) return;
+        clipPauseOffset = audioCtx.currentTime - clipStartTime;
+        stopClip(false);
+      }
+
+      // --- TAB 2: Human Voice Formant Synth ---
+      function startHumanVoice() {
+        stopMicrophone();
+        stopClip(true);
+        stopSynth();
+        ensureAudioContext();
+
+        const now = audioCtx.currentTime;
+        const outGain = audioCtx.createGain();
+        outGain.gain.setValueAtTime(0.0001, now);
+        outGain.connect(compressor);
+
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        osc1.type = 'sawtooth';
+        osc2.type = 'sawtooth';
+        osc1.frequency.setValueAtTime(state.frequency, now);
+        osc2.frequency.setValueAtTime(state.frequency, now);
+        osc2.detune.setValueAtTime(6, now);
+
+        const oscMix = audioCtx.createGain();
+        oscMix.gain.value = 0.55;
+        osc1.connect(oscMix);
+        osc2.connect(oscMix);
+
+        // Gentle vibrato
+        const lfo = audioCtx.createOscillator();
+        const lfoGain = audioCtx.createGain();
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(5.2, now);
+        lfoGain.gain.setValueAtTime(state.frequency * 0.01, now);
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc1.frequency);
+        lfoGain.connect(osc2.frequency);
+
+        // 3 Parallel Bandpass Formants
+        const formants = [];
+        const scale = getVocalTractScale(state.frequency);
+        const preset = VOWEL_FORMANTS[state.vowel];
+        for (let i = 0; i < 3; i++) {
+          const bp = audioCtx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(preset[i].f * scale, now);
+          bp.Q.setValueAtTime(preset[i].q, now);
+
+          const fg = audioCtx.createGain();
+          fg.gain.setValueAtTime(preset[i].g * 2.2, now);
+
+          oscMix.connect(bp);
+          bp.connect(fg);
+          fg.connect(outGain);
+          formants.push({ filter: bp, gain: fg });
+        }
+
+        // Low-end fundamental warmth
+        const bodyFilter = audioCtx.createBiquadFilter();
+        bodyFilter.type = 'lowpass';
+        bodyFilter.frequency.setValueAtTime(Math.max(state.frequency * 2.2, 220), now);
+        const bodyGain = audioCtx.createGain();
+        bodyGain.gain.setValueAtTime(0.45, now);
+        oscMix.connect(bodyFilter);
+        bodyFilter.connect(bodyGain);
+        bodyGain.connect(outGain);
+
+        osc1.start(now);
+        osc2.start(now);
+        lfo.start(now);
+
+        const targetGain = getLoudnessCompensatedGain(state.frequency, state.amplitude, 'voice');
+        outGain.gain.linearRampToValueAtTime(targetGain, now + 0.04);
+
+        voiceEngine = { osc1, osc2, lfoGain, formants, bodyFilter, outGain };
+        activeSynthNodes = [osc1, osc2, lfo, lfoGain, oscMix, bodyFilter, bodyGain, outGain, ...formants.flatMap(f => [f.filter, f.gain])];
+        state.isSynthPlaying = true;
+        updateAllActionButtons();
+      }
+
+      // --- TAB 3: Pure Waves + Speaker Bass Boost ---
+      function startPureWave() {
+        stopMicrophone();
+        stopClip(true);
+        stopSynth();
+        ensureAudioContext();
+
+        const now = audioCtx.currentTime;
+        const outGain = audioCtx.createGain();
+        outGain.gain.setValueAtTime(0.0001, now);
+        outGain.connect(compressor);
+
+        const mainOsc = audioCtx.createOscillator();
+        mainOsc.type = state.waveType;
+        mainOsc.frequency.setValueAtTime(state.frequency, now);
+        mainOsc.connect(outGain);
+
+        // Harmonic Bass Boost for small speakers at low Hz
+        const h2Osc = audioCtx.createOscillator();
+        const h3Osc = audioCtx.createOscillator();
+        h2Osc.type = 'sine';
+        h3Osc.type = 'sine';
+        h2Osc.frequency.setValueAtTime(state.frequency * 2, now);
+        h3Osc.frequency.setValueAtTime(state.frequency * 3, now);
+
+        const h2Gain = audioCtx.createGain();
+        const h3Gain = audioCtx.createGain();
+        const boostActive = state.waveType === 'sine' && state.bassBoost && state.frequency < 180;
+        h2Gain.gain.setValueAtTime(boostActive ? 0.18 : 0.0001, now);
+        h3Gain.gain.setValueAtTime(boostActive ? 0.06 : 0.0001, now);
+
+        h2Osc.connect(h2Gain);
+        h3Osc.connect(h3Gain);
+        h2Gain.connect(outGain);
+        h3Gain.connect(outGain);
+
+        mainOsc.start(now);
+        h2Osc.start(now);
+        h3Osc.start(now);
+
+        const targetGain = getLoudnessCompensatedGain(state.frequency, state.amplitude, 'pure');
+        outGain.gain.linearRampToValueAtTime(targetGain, now + 0.035);
+
+        pureEngine = { mainOsc, h2Osc, h3Osc, h2Gain, h3Gain, outGain };
+        activeSynthNodes = [mainOsc, h2Osc, h3Osc, h2Gain, h3Gain, outGain];
+        state.isSynthPlaying = true;
+        updateAllActionButtons();
+      }
+
+      function updateLiveSynthParams() {
+        if (!state.isSynthPlaying || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const hz = state.frequency;
+
+        if (state.mode === 'voice' && voiceEngine) {
+          voiceEngine.osc1.frequency.setTargetAtTime(hz, now, 0.02);
+          voiceEngine.osc2.frequency.setTargetAtTime(hz, now, 0.02);
+          voiceEngine.lfoGain.gain.setTargetAtTime(hz * 0.01, now, 0.02);
+          voiceEngine.bodyFilter.frequency.setTargetAtTime(Math.max(hz * 2.2, 220), now, 0.03);
+
+          const scale = getVocalTractScale(hz);
+          const preset = VOWEL_FORMANTS[state.vowel];
+          for (let i = 0; i < 3; i++) {
+            voiceEngine.formants[i].filter.frequency.setTargetAtTime(preset[i].f * scale, now, 0.03);
+            voiceEngine.formants[i].filter.Q.setTargetAtTime(preset[i].q, now, 0.03);
+            voiceEngine.formants[i].gain.gain.setTargetAtTime(preset[i].g * 2.2, now, 0.03);
+          }
+          voiceEngine.outGain.gain.setTargetAtTime(getLoudnessCompensatedGain(hz, state.amplitude, 'voice'), now, 0.02);
+        } else if (state.mode === 'pure' && pureEngine) {
+          if (pureEngine.mainOsc.type !== state.waveType) pureEngine.mainOsc.type = state.waveType;
+          pureEngine.mainOsc.frequency.setTargetAtTime(hz, now, 0.02);
+          pureEngine.h2Osc.frequency.setTargetAtTime(hz * 2, now, 0.02);
+          pureEngine.h3Osc.frequency.setTargetAtTime(hz * 3, now, 0.02);
+
+          const boostActive = state.waveType === 'sine' && state.bassBoost && hz < 180;
+          pureEngine.h2Gain.gain.setTargetAtTime(boostActive ? 0.18 : 0.0001, now, 0.025);
+          pureEngine.h3Gain.gain.setTargetAtTime(boostActive ? 0.06 : 0.0001, now, 0.025);
+          pureEngine.outGain.gain.setTargetAtTime(getLoudnessCompensatedGain(hz, state.amplitude, 'pure'), now, 0.02);
+        }
+      }
+
+      // --- TAB 4: Real-Life Sounds (Dhol, Mosquito, Whistle) ---
+      function triggerDhol() {
+        if (!audioCtx || !state.isSynthPlaying || state.mode !== 'reallife') return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(75, now + 0.15);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.95, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+
+        const osc2 = audioCtx.createOscillator();
+        const gain2 = audioCtx.createGain();
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(210, now);
+        osc2.frequency.exponentialRampToValueAtTime(135, now + 0.1);
+        gain2.gain.setValueAtTime(0.32, now);
+        gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+        osc.connect(gain); gain.connect(compressor);
+        osc2.connect(gain2); gain2.connect(compressor);
+        osc.start(now); osc2.start(now);
+        osc.stop(now + 0.45); osc2.stop(now + 0.16);
+      }
+
+      function triggerWhistle() {
+        if (!audioCtx || !state.isSynthPlaying || state.mode !== 'reallife') return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1480, now);
+        osc.frequency.exponentialRampToValueAtTime(1740, now + 0.12);
+        osc.frequency.exponentialRampToValueAtTime(1580, now + 0.28);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.34, now + 0.025);
+        gain.gain.setValueAtTime(0.30, now + 0.22);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+
+        osc.connect(gain); gain.connect(compressor);
+        osc.start(now); osc.stop(now + 0.36);
+      }
+
+      function startMosquito() {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const lfo = audioCtx.createOscillator();
+        const lfoGain = audioCtx.createGain();
+        const bp = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(600, now);
+
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(7, now);
+        lfoGain.gain.setValueAtTime(18, now);
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1200, now);
+        bp.Q.setValueAtTime(3.0, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.28, now + 0.05);
+
+        osc.connect(bp); bp.connect(gain); gain.connect(compressor);
+        osc.start(now); lfo.start(now);
+        activeSynthNodes = [osc, lfo, lfoGain, bp, gain];
+      }
+
+      function startRealLifeSound() {
+        stopMicrophone();
+        stopClip(true);
+        stopSynth();
+        ensureAudioContext();
+
+        state.isSynthPlaying = true;
+        updateAllActionButtons();
+
+        if (state.realSound === 'mosquito') {
+          startMosquito();
+        } else {
+          const trigger = () => {
+            if (state.realSound === 'dhol') triggerDhol();
+            else triggerWhistle();
+          };
+          trigger();
+          realLifeTimer = setInterval(trigger, 620);
+        }
+      }
+
+      // =========================================================================
+      // Autocorrelation Pitch Detection (65 Hz - 600 Hz) with RMS Noise Gate
+      // =========================================================================
+      function detectPitchAutocorrelation(buf, sampleRate) {
+        const SIZE = buf.length;
+        let rms = 0;
+        for (let i = 0; i < SIZE; i++) rms += buf[i] * buf[i];
+        rms = Math.sqrt(rms / SIZE);
+        const volPercent = Math.min(100, Math.round(rms * 380));
+
+        // Noise gate so room hum doesn't cause wild jumps
+        if (rms < 0.018) return { freq: 0, vol: volPercent };
+
+        let r1 = 0, r2 = SIZE - 1;
+        const thres = 0.2;
+        for (let i = 0; i < SIZE / 2; i++) {
+          if (Math.abs(buf[i]) < thres) { r1 = i; break; }
+        }
+        for (let i = 1; i < SIZE / 2; i++) {
+          if (Math.abs(buf[SIZE - i]) < thres) { r2 = SIZE - i; break; }
+        }
+
+        const trimmed = buf.slice(r1, r2);
+        const len = trimmed.length;
+        if (len < 64) return { freq: 0, vol: volPercent };
+
+        const c = new Float32Array(len);
+        for (let i = 0; i < len; i++) {
+          let sum = 0;
+          for (let j = 0; j < len - i; j++) sum += trimmed[j] * trimmed[j + i];
+          c[i] = sum;
+        }
+
+        let d = 0;
+        while (d < len - 1 && c[d] > c[d + 1]) d++;
+
+        let maxVal = -1, maxPos = -1;
+        for (let i = d; i < len; i++) {
+          if (c[i] > maxVal) { maxVal = c[i]; maxPos = i; }
+        }
+        if (maxPos <= 0) return { freq: 0, vol: volPercent };
+
+        let T0 = maxPos;
+        if (maxPos > 0 && maxPos < len - 1) {
+          const x1 = c[maxPos - 1], x2 = c[maxPos], x3 = c[maxPos + 1];
+          const a = (x1 + x3 - 2 * x2) / 2;
+          const b = (x3 - x1) / 2;
+          if (a) T0 = T0 - b / (2 * a);
+        }
+
+        const freq = sampleRate / T0;
+        if (freq < 65 || freq > 600) return { freq: 0, vol: volPercent };
+        return { freq: Math.round(freq), vol: volPercent };
+      }
+
+      // =========================================================================
+      // Boy vs Girl 3-Second Capture & Mini-Canvas Rendering
+      // =========================================================================
+      function drawMiniCanvas(canvasEl, waveData, strokeColor) {
+        const rect = canvasEl.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = rect.width || 300;
+        const h = rect.height || 105;
+        canvasEl.width = Math.round(w * dpr);
+        canvasEl.height = Math.round(h * dpr);
+        const mctx = canvasEl.getContext('2d');
+        mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        mctx.clearRect(0, 0, w, h);
+
+        // Center zero line
+        const midY = h / 2;
+        mctx.strokeStyle = '#cbd5e1';
+        mctx.lineWidth = 1;
+        mctx.setLineDash([4, 4]);
+        mctx.beginPath();
+        mctx.moveTo(0, midY);
+        mctx.lineTo(w, midY);
+        mctx.stroke();
+        mctx.setLineDash([]);
+
+        if (!waveData || waveData.length === 0) return;
+
+        mctx.beginPath();
+        const maxAmp = (h / 2) - 10;
+        for (let i = 0; i < waveData.length; i++) {
+          const x = (i / (waveData.length - 1)) * w;
+          const v = Math.max(-1, Math.min(1, waveData[i]));
+          const y = midY - v * maxAmp;
+          if (i === 0) mctx.moveTo(x, y);
+          else mctx.lineTo(x, y);
+        }
+        mctx.strokeStyle = strokeColor;
+        mctx.lineWidth = 2.6;
+        mctx.lineJoin = 'round';
+        mctx.stroke();
+      }
+
+      function generateDemoWave(hz) {
+        const len = 360;
+        const arr = new Float32Array(len);
+        // Same time window (~25 ms) so higher Hz visibly shows more packed waves!
+        const cycles = hz * 0.025;
+        for (let i = 0; i < len; i++) {
+          const phase = (i / len) * cycles * Math.PI * 2;
+          arr[i] = 0.7 * Math.sin(phase) + 0.22 * Math.sin(2 * phase + 0.3);
+        }
+        return arr;
+      }
+
+      function updateComparisonBanner() {
+        const banner = document.getElementById('comparisonBanner');
+        const titleEl = document.getElementById('comparisonBannerTitle');
+        const subEl = document.getElementById('comparisonBannerSub');
+
+        if (!state.girlCapture || !state.boyCapture) {
+          banner.classList.remove('visible');
+          return;
+        }
+
+        const gHz = state.girlCapture.hz;
+        const bHz = state.boyCapture.hz;
+        const diff = Math.abs(gHz - bHz);
+
+        if (state.lang === 'gu') {
+          if (gHz >= bHz) {
+            titleEl.textContent = `છોકરીનો અવાજ (${gHz} Hz) છોકરાના અવાજ (${bHz} Hz) કરતાં ${diff} Hz વધારે છે!`;
+            subEl.textContent = `છોકરીના અવાજમાં તરંગો નજીક અને વધુ છે (પાતળો/તીણો અવાજ), જ્યારે છોકરાના અવાજમાં તરંગો દૂર-દૂર છે (જાડો/ભારે અવાજ).`;
+          } else {
+            titleEl.textContent = `છોકરાનો અવાજ (${bHz} Hz) છોકરીના અવાજ (${gHz} Hz) કરતાં ${diff} Hz વધારે છે!`;
+            subEl.textContent = `વધુ Hz એટલે તરંગો નજીક (પાતળો અવાજ) અને ઓછા Hz એટલે તરંગો દૂર (જાડો અવાજ).`;
+          }
+        } else {
+          if (gHz >= bHz) {
+            titleEl.textContent = `Girl's voice (${gHz} Hz) is ${diff} Hz higher than Boy's voice (${bHz} Hz)!`;
+            subEl.textContent = `Tighter, more waves per second = Higher / Thinner pitch (પાતળો/તીણો અવાજ) vs Boy's wider waves = Deeper / Heavier pitch (જાડો/ભારે અવાજ).`;
+          } else {
+            titleEl.textContent = `Boy's voice (${bHz} Hz) is ${diff} Hz higher than Girl's voice (${gHz} Hz)!`;
+            subEl.textContent = `Higher Hz means tighter waves (thinner pitch) and lower Hz means wider waves (deeper pitch).`;
+          }
+        }
+        banner.classList.add('visible');
+      }
+
+      function startCapture(target) {
+        if (!state.isMicActive && !state.isClipPlaying) {
+          showDiagnostic('needSource');
+          return;
+        }
+        if (state.capturingTarget) return;
+
+        state.capturingTarget = target;
+        state.captureSamples = [];
+        state.captureWaveSnap = null;
+
+        const btn = target === 'girl' ? captureGirlBtn : captureBoyBtn;
+        btn.disabled = true;
+        let secLeft = 3;
+        btn.textContent = `${I18N[state.lang].capturing} (${secLeft}s)`;
+
+        const timer = setInterval(() => {
+          secLeft--;
+          if (secLeft > 0) {
+            btn.textContent = `${I18N[state.lang].capturing} (${secLeft}s)`;
+          } else {
+            clearInterval(timer);
+            finishCapture(target);
+          }
+        }, 1000);
+      }
+
+      function finishCapture(target) {
+        const btn = target === 'girl' ? captureGirlBtn : captureBoyBtn;
+        btn.disabled = false;
+        btn.textContent = target === 'girl' ? I18N[state.lang].captureGirlBtn : I18N[state.lang].captureBoyBtn;
+
+        const samples = state.captureSamples.slice().sort((a, b) => a - b);
+        const medianHz = samples.length > 0 ? samples[Math.floor(samples.length / 2)] : 0;
+
+        if (medianHz > 0) {
+          const waveSnap = state.captureWaveSnap || generateDemoWave(medianHz);
+          applyCaptureResult(target, medianHz, waveSnap);
+        }
+        state.capturingTarget = null;
+      }
+
+      function applyCaptureResult(target, hz, waveData) {
+        if (target === 'girl') {
+          state.girlCapture = { hz, wave: waveData };
+          document.getElementById('girlHzBadge').textContent = `${hz} Hz`;
+          document.getElementById('girlPlaceholder').style.display = 'none';
+          drawMiniCanvas(document.getElementById('girlMiniCanvas'), waveData, '#db2777');
+        } else {
+          state.boyCapture = { hz, wave: waveData };
+          document.getElementById('boyHzBadge').textContent = `${hz} Hz`;
+          document.getElementById('boyPlaceholder').style.display = 'none';
+          drawMiniCanvas(document.getElementById('boyMiniCanvas'), waveData, '#2563eb');
+        }
+        updateComparisonBanner();
+      }
+
+      function clearCapture(target) {
+        if (target === 'girl') {
+          state.girlCapture = null;
+          document.getElementById('girlHzBadge').textContent = '-- Hz';
+          document.getElementById('girlPlaceholder').style.display = 'flex';
+          drawMiniCanvas(document.getElementById('girlMiniCanvas'), null, '#db2777');
+        } else {
+          state.boyCapture = null;
+          document.getElementById('boyHzBadge').textContent = '-- Hz';
+          document.getElementById('boyPlaceholder').style.display = 'flex';
+          drawMiniCanvas(document.getElementById('boyMiniCanvas'), null, '#2563eb');
+        }
+        updateComparisonBanner();
+      }
+
+      // =========================================================================
+      // DOM References
+      // =========================================================================
+      const headerActionBtn = document.getElementById('headerActionBtn');
+      const headerActionLabel = document.getElementById('headerActionLabel');
+      const micMainBtn = document.getElementById('micMainBtn');
+      const micMainBtnLabel = document.getElementById('micMainBtnLabel');
+      const audioFileInput = document.getElementById('audioFileInput');
+
+      const clipPlayerBar = document.getElementById('clipPlayerBar');
+      const clipFileName = document.getElementById('clipFileName');
+      const clipPlayBtn = document.getElementById('clipPlayBtn');
+      const clipPauseBtn = document.getElementById('clipPauseBtn');
+      const clipStopBtn = document.getElementById('clipStopBtn');
+
+      const micDiagnosticBox = document.getElementById('micDiagnosticBox');
+      const micDiagTitle = document.getElementById('micDiagTitle');
+      const micDiagReason = document.getElementById('micDiagReason');
+      const micDiagSteps = document.getElementById('micDiagSteps');
+
+      const captureGirlBtn = document.getElementById('captureGirlBtn');
+      const captureBoyBtn = document.getElementById('captureBoyBtn');
+      const demoGirlBtn = document.getElementById('demoGirlBtn');
+      const demoBoyBtn = document.getElementById('demoBoyBtn');
+      const clearGirlBtn = document.getElementById('clearGirlBtn');
+      const clearBoyBtn = document.getElementById('clearBoyBtn');
+
+      const langBtns = document.querySelectorAll('.lang-btn');
+      const modeTabs = document.querySelectorAll('.mode-tab');
+
+      const hudFreqVal = document.getElementById('hudFreqVal');
+      const hudAmpVal = document.getElementById('hudAmpVal');
+      const hudPeriodVal = document.getElementById('hudPeriodVal');
+      const hudVoicePill = document.getElementById('hudVoicePill');
+      const statusPill = document.getElementById('statusPill');
+      const statusPillText = document.getElementById('statusPillText');
+      const showLabelsToggle = document.getElementById('showLabelsToggle');
+      const liveFreqMarker = document.getElementById('liveFreqMarker');
+      const liveMeterText = document.getElementById('liveMeterText');
+      const liveMeterFill = document.getElementById('liveMeterFill');
+
+      const freqSlider = document.getElementById('freqSlider');
+      const freqReadout = document.getElementById('freqReadout');
+      const ampSlider = document.getElementById('ampSlider');
+      const ampReadout = document.getElementById('ampReadout');
+      const presetBtns = document.querySelectorAll('.preset-btn');
+      const vowelBtns = document.querySelectorAll('[data-vowel]');
+      const waveBtns = document.querySelectorAll('[data-wave]');
+      const realSoundBtns = document.querySelectorAll('[data-realsound]');
+      const bassBoostToggle = document.getElementById('bassBoostToggle');
+      const pureWaveInfoBox = document.getElementById('pureWaveInfoBox');
+
+      const canvas = document.getElementById('waveformCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // =========================================================================
+      // UI Helpers
+      // =========================================================================
+      function showDiagnostic(type) {
+        const d = I18N[state.lang];
+        micDiagSteps.innerHTML = '';
+        if (type === 'needSource') {
+          micDiagTitle.textContent = d.startMic;
+          micDiagReason.textContent = d.needSourceMsg;
+        } else {
+          if (type === 'iframe') {
+            micDiagTitle.textContent = d.diagTitleIframe;
+            micDiagReason.textContent = d.diagReasonIframe;
+          } else if (type === 'file') {
+            micDiagTitle.textContent = d.diagTitleFile;
+            micDiagReason.textContent = d.diagReasonFile;
+          } else {
+            micDiagTitle.textContent = d.diagTitleDenied;
+            micDiagReason.textContent = d.diagReasonDenied;
+          }
+          const li1 = document.createElement('li'); li1.textContent = d.diagStep1;
+          const li2 = document.createElement('li'); li2.textContent = d.diagStep2;
+          micDiagSteps.appendChild(li1);
+          micDiagSteps.appendChild(li2);
+        }
+        micDiagnosticBox.classList.add('visible');
+      }
+
+      function hideDiagnostic() {
+        micDiagnosticBox.classList.remove('visible');
+      }
+
+      function getVoiceCategory(hz) {
+        const t = I18N[state.lang];
+        if (!hz || hz <= 0) return { label: t.catSilent, cls: 'neutral', stroke: '#4338ca' };
+        if (hz < 85) return { label: t.catSubBass, cls: 'deep', stroke: '#1d4ed8' };
+        if (hz <= 175) return { label: t.catDeepMale, cls: 'male', stroke: '#2563eb' };
+        if (hz <= 255) return { label: t.catFemale, cls: 'female', stroke: '#db2777' };
+        return { label: t.catChild, cls: 'child', stroke: '#d97706' };
+      }
+
+      function updateAllActionButtons() {
+        const d = I18N[state.lang];
+        const isLiveMode = state.mode === 'live';
+
+        if (isLiveMode) {
+          headerActionBtn.classList.toggle('is-active', state.isMicActive);
+          headerActionLabel.textContent = state.isMicActive ? d.stopMic : d.startMic;
+          micMainBtn.classList.toggle('is-active', state.isMicActive);
+          micMainBtnLabel.textContent = state.isMicActive ? d.stopMic : d.startMic;
+
+          if (state.isMicActive) {
+            statusPill.classList.add('live');
+            statusPillText.textContent = d.statusMicLive;
+          } else if (state.isClipPlaying) {
+            statusPill.classList.add('live');
+            statusPillText.textContent = d.statusClipLive;
+          } else {
+            statusPill.classList.remove('live');
+            statusPillText.textContent = d.statusReady;
+          }
+        } else {
+          headerActionBtn.classList.toggle('is-active', state.isSynthPlaying);
+          headerActionLabel.textContent = state.isSynthPlaying ? d.stopSound : d.playSound;
+          statusPill.classList.toggle('live', state.isSynthPlaying);
+          statusPillText.textContent = state.isSynthPlaying ? d.statusAudioLive : d.statusReady;
+        }
+      }
+
+      function updateHUD() {
+        let hz = 0;
+        let amp = 0;
+
+        if (state.mode === 'live') {
+          hz = state.liveFreq;
+          amp = state.liveVol;
+        } else if (state.mode === 'reallife') {
+          hz = state.realSound === 'dhol' ? 85 : (state.realSound === 'mosquito' ? 600 : 1600);
+          amp = state.isSynthPlaying ? 85 : 0;
+        } else {
+          hz = state.frequency;
+          amp = state.amplitude;
+        }
+
+        hudFreqVal.textContent = hz > 0 ? `${hz} Hz` : '-- Hz';
+        hudAmpVal.textContent = `${amp}%`;
+        hudPeriodVal.textContent = hz > 0 ? `${(1000 / hz).toFixed(2)} ms` : '-- ms';
+
+        const cat = getVoiceCategory(hz);
+        hudVoicePill.textContent = cat.label;
+        hudVoicePill.className = `voice-pill ${cat.cls}`;
+
+        const clamped = Math.max(60, Math.min(500, hz || 60));
+        liveFreqMarker.style.left = `${((clamped - 60) / 440) * 100}%`;
+
+        freqReadout.textContent = `${state.frequency} Hz`;
+        ampReadout.textContent = `${state.amplitude}%`;
+        presetBtns.forEach((b) => b.classList.toggle('active', Number(b.dataset.freq) === state.frequency));
+      }
+
+      function updatePureWaveInfo() {
+        const d = I18N[state.lang];
+        if (state.waveType === 'sawtooth') pureWaveInfoBox.innerHTML = d.pureSawInfo;
+        else if (state.waveType === 'triangle') pureWaveInfoBox.innerHTML = d.pureTriInfo;
+        else pureWaveInfoBox.innerHTML = d.pureSineInfo;
+      }
+
+      function applyLanguage() {
+        const d = I18N[state.lang];
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (d[key]) el.textContent = d[key];
+        });
+        document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+          const key = el.getAttribute('data-i18n-html');
+          if (d[key]) el.innerHTML = d[key];
+        });
+        langBtns.forEach((b) => b.classList.toggle('active', b.dataset.lang === state.lang));
+        updatePureWaveInfo();
+        updateAllActionButtons();
+        updateHUD();
+        updateComparisonBanner();
+      }
+
+      // =========================================================================
+      // Event Listeners
+      // =========================================================================
+      langBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.lang = btn.dataset.lang;
+          applyLanguage();
+        });
+      });
+
+      modeTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const newMode = tab.dataset.mode;
+          if (newMode === state.mode) return;
+          stopEverything();
+          hideDiagnostic();
+          state.mode = newMode;
+
+          modeTabs.forEach((t) => {
+            const active = t.dataset.mode === newMode;
+            t.classList.toggle('active', active);
+            t.setAttribute('aria-selected', String(active));
+          });
+
+          document.getElementById('section-live').classList.toggle('active', newMode === 'live');
+          document.getElementById('section-synth').classList.toggle('active', newMode === 'voice' || newMode === 'pure');
+          document.getElementById('section-reallife').classList.toggle('active', newMode === 'reallife');
+
+          document.getElementById('subpanel-voice').style.display = newMode === 'voice' ? 'flex' : 'none';
+          document.getElementById('subpanel-pure').style.display = newMode === 'pure' ? 'flex' : 'none';
+
+          updateAllActionButtons();
+          updateHUD();
+        });
+      });
+
+      function handleHeaderOrMicAction() {
+        if (state.mode === 'live') {
+          if (state.isMicActive) stopMicrophone();
+          else startMicrophone();
+        } else if (state.mode === 'voice') {
+          if (state.isSynthPlaying) stopSynth();
+          else startHumanVoice();
+        } else if (state.mode === 'pure') {
+          if (state.isSynthPlaying) stopSynth();
+          else startPureWave();
+        } else if (state.mode === 'reallife') {
+          if (state.isSynthPlaying) stopSynth();
+          else startRealLifeSound();
+        }
+      }
+
+      headerActionBtn.addEventListener('click', handleHeaderOrMicAction);
+      micMainBtn.addEventListener('click', () => {
+        if (state.isMicActive) stopMicrophone();
+        else startMicrophone();
+      });
+
+      // Audio File Upload Fallback
+      audioFileInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        hideDiagnostic();
+        stopMicrophone();
+        stopClip(true);
+        ensureAudioContext();
+
+        try {
+          const arrayBuf = await file.arrayBuffer();
+          clipAudioBuffer = await audioCtx.decodeAudioData(arrayBuf);
+          clipFileName.textContent = file.name;
+          clipPlayerBar.classList.add('visible');
+          playClip();
+        } catch (err) {
+          console.error('Audio decode error:', err);
+        }
+      });
+
+      clipPlayBtn.addEventListener('click', playClip);
+      clipPauseBtn.addEventListener('click', pauseClip);
+      clipStopBtn.addEventListener('click', () => stopClip(true));
+
+      // Boy vs Girl Capture & Demo Buttons
+      captureGirlBtn.addEventListener('click', () => startCapture('girl'));
+      captureBoyBtn.addEventListener('click', () => startCapture('boy'));
+      demoGirlBtn.addEventListener('click', () => applyCaptureResult('girl', 260, generateDemoWave(260)));
+      demoBoyBtn.addEventListener('click', () => applyCaptureResult('boy', 135, generateDemoWave(135)));
+      clearGirlBtn.addEventListener('click', () => clearCapture('girl'));
+      clearBoyBtn.addEventListener('click', () => clearCapture('boy'));
+
+      // Synth Sliders & Selectors
+      freqSlider.addEventListener('input', (e) => {
+        state.frequency = Number(e.target.value);
+        updateHUD();
+        updateLiveSynthParams();
+      });
+
+      ampSlider.addEventListener('input', (e) => {
+        state.amplitude = Number(e.target.value);
+        updateHUD();
+        updateLiveSynthParams();
+      });
+
+      presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.frequency = Number(btn.dataset.freq);
+          freqSlider.value = String(state.frequency);
+          updateHUD();
+          updateLiveSynthParams();
+        });
+      });
+
+      vowelBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.vowel = btn.dataset.vowel;
+          vowelBtns.forEach((b) => b.classList.toggle('active', b === btn));
+          updateLiveSynthParams();
+        });
+      });
+
+      waveBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.waveType = btn.dataset.wave;
+          waveBtns.forEach((b) => b.classList.toggle('active', b === btn));
+          updatePureWaveInfo();
+          updateLiveSynthParams();
+        });
+      });
+
+      bassBoostToggle.addEventListener('change', (e) => {
+        state.bassBoost = e.target.checked;
+        updateLiveSynthParams();
+      });
+
+      realSoundBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.realSound = btn.dataset.realsound;
+          realSoundBtns.forEach((b) => b.classList.toggle('active', b === btn));
+          updateHUD();
+          if (state.isSynthPlaying && state.mode === 'reallife') {
+            startRealLifeSound();
+          }
+        });
+      });
+
+      showLabelsToggle.addEventListener('change', (e) => {
+        state.showLabels = e.target.checked;
+      });
+
+      // =========================================================================
+      // High-DPI Main Canvas Rendering
+      // =========================================================================
+      let canvasW = 0, canvasH = 0;
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvasW = rect.width;
+        canvasH = rect.height;
+        canvas.width = Math.round(canvasW * dpr);
+        canvas.height = Math.round(canvasH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Redraw mini canvases if populated
+        if (state.girlCapture) drawMiniCanvas(document.getElementById('girlMiniCanvas'), state.girlCapture.wave, '#db2777');
+        if (state.boyCapture) drawMiniCanvas(document.getElementById('boyMiniCanvas'), state.boyCapture.wave, '#2563eb');
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+
+      function drawGrid(leftPad, rightPad, midY, maxAmpPx) {
+        const plotW = canvasW - leftPad - rightPad;
+        ctx.save();
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 0; i <= 12; i++) {
+          const x = leftPad + (plotW * i) / 12;
+          ctx.moveTo(x, 10); ctx.lineTo(x, canvasH - 10);
+        }
+        [-1, -0.5, 0.5, 1].forEach((lvl) => {
+          const y = midY - lvl * maxAmpPx;
+          ctx.moveTo(leftPad, y); ctx.lineTo(canvasW - rightPad, y);
+        });
+        ctx.stroke();
+
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.moveTo(leftPad, midY); ctx.lineTo(canvasW - rightPad, midY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '700 11px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        [{ l: '+100%', v: 1 }, { l: '+50%', v: 0.5 }, { l: '0%', v: 0 }, { l: '-50%', v: -0.5 }, { l: '-100%', v: -1 }]
+          .forEach((it) => ctx.fillText(it.l, leftPad - 8, midY - it.v * maxAmpPx));
+        ctx.restore();
+      }
+
+      function drawDoubleArrow(x1, y1, x2, y2, color) {
+        const head = 6;
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        ctx.save();
+        ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x1 + head * Math.cos(angle + Math.PI / 6), y1 + head * Math.sin(angle + Math.PI / 6));
+        ctx.lineTo(x1 + head * Math.cos(angle - Math.PI / 6), y1 + head * Math.sin(angle - Math.PI / 6));
+        ctx.closePath(); ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6));
+        ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6));
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+
+      function drawTeachingAnnotations(leftPad, plotW, midY, ampPx, visibleCycles) {
+        if (!state.showLabels || ampPx < 12) return;
+        const d = I18N[state.lang];
+        ctx.save();
+        ctx.font = '700 12px system-ui, -apple-system, "Noto Sans Gujarati", sans-serif';
+
+        const cyclePx = plotW / visibleCycles;
+        const peak1X = leftPad + plotW * 0.22;
+        const peak2X = Math.min(peak1X + cyclePx, leftPad + plotW - 18);
+        const topY = Math.max(22, midY - ampPx - 14);
+
+        if (peak2X - peak1X > 22) {
+          drawDoubleArrow(peak1X, topY, peak2X, topY, '#0284c7');
+          const midX = (peak1X + peak2X) / 2;
+          const tw = ctx.measureText(d.canvasWavelength).width;
+          const cx = Math.max(leftPad + tw / 2 + 6, Math.min(leftPad + plotW - tw / 2 - 6, midX));
+          ctx.fillStyle = 'rgba(255,255,255,0.92)';
+          ctx.fillRect(cx - tw / 2 - 6, topY - 19, tw + 12, 16);
+          ctx.fillStyle = '#0369a1';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(d.canvasWavelength, cx, topY - 11);
+        }
+
+        const ampX = leftPad + plotW * 0.78;
+        drawDoubleArrow(ampX, midY - 2, ampX, midY - ampPx + 2, '#059669');
+        const atw = ctx.measureText(d.canvasAmplitude).width;
+        const lx = Math.min(leftPad + plotW - atw - 8, ampX + 10);
+        const ly = midY - ampPx / 2;
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.fillRect(lx - 5, ly - 9, atw + 10, 18);
+        ctx.fillStyle = '#047857';
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(d.canvasAmplitude, lx, ly);
+        ctx.restore();
+      }
+
+      function sampleMathWave(mode, waveType, vowel, phaseRad) {
+        const twoPi = Math.PI * 2;
+        const t = (((phaseRad % twoPi) + twoPi) % twoPi) / twoPi;
+        if (mode === 'voice') {
+          if (vowel === 'aaa') return (0.68 * Math.sin(phaseRad) + 0.24 * Math.sin(2 * phaseRad + 0.4) + 0.14 * Math.sin(3 * phaseRad)) / 0.98;
+          if (vowel === 'ooo') return (0.80 * Math.sin(phaseRad) + 0.22 * Math.sin(2 * phaseRad)) / 0.98;
+          return (0.62 * Math.sin(phaseRad) + 0.18 * Math.sin(2 * phaseRad) + 0.22 * Math.sin(4 * phaseRad)) / 0.98;
+        }
+        if (waveType === 'sine') return Math.sin(phaseRad);
+        if (waveType === 'triangle') return 1 - 4 * Math.abs(Math.round(t - 0.25) - (t - 0.25));
+        return 2 * t - 1;
+      }
+
+      function drawLiveAnalyserWave(leftPad, plotW, midY, maxAmpPx) {
+        if (!analyser || !timeDomainBuf) return;
+        analyser.getFloatTimeDomainData(timeDomainBuf);
+
+        if (state.mode === 'live' && audioCtx) {
+          const detected = detectPitchAutocorrelation(timeDomainBuf, audioCtx.sampleRate);
+          state.liveVol = detected.vol;
+          if (detected.freq > 0) {
+            state.liveFreq = state.liveFreq > 0 ? Math.round(state.liveFreq * 0.65 + detected.freq * 0.35) : detected.freq;
+            if (state.capturingTarget) {
+              state.captureSamples.push(detected.freq);
+            }
+          } else if (detected.vol < 5) {
+            state.liveFreq = 0;
+          }
+          liveMeterText.textContent = `${state.liveVol}%`;
+          liveMeterFill.style.width = `${state.liveVol}%`;
+          updateHUD();
+        }
+
+        // Rising zero-crossing trigger alignment for steady projector display
+        let startIdx = 0;
+        for (let i = 1; i < timeDomainBuf.length / 2; i++) {
+          if (timeDomainBuf[i - 1] < 0 && timeDomainBuf[i] >= 0) {
+            startIdx = i;
+            break;
+          }
+        }
+
+        const drawLen = Math.min(720, timeDomainBuf.length - startIdx);
+        const boost = state.mode === 'live' ? 2.2 : 1.35;
+
+        // Grab a clean waveform snapshot during capture
+        if (state.capturingTarget && state.liveFreq > 0) {
+          const snap = new Float32Array(360);
+          for (let i = 0; i < 360; i++) {
+            snap[i] = Math.max(-1, Math.min(1, timeDomainBuf[startIdx + i] * boost));
+          }
+          state.captureWaveSnap = snap;
+        }
+
+        const hzColor = state.mode === 'live' ? state.liveFreq : (state.realSound === 'dhol' ? 85 : 1200);
+        const strokeColor = getVoiceCategory(hzColor).stroke;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(leftPad, 8, plotW, canvasH - 16);
+        ctx.clip();
+
+        ctx.beginPath();
+        for (let i = 0; i < drawLen; i++) {
+          const x = leftPad + (i / (drawLen - 1)) * plotW;
+          const v = Math.max(-1, Math.min(1, timeDomainBuf[startIdx + i] * boost));
+          const y = midY - v * maxAmpPx;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = 3.2;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function animate(ts) {
+        if (!state.lastTs) state.lastTs = ts;
+        const dt = Math.min((ts - state.lastTs) / 1000, 0.05);
+        state.lastTs = ts;
+
+        state.visualFreq += (state.frequency - state.visualFreq) * 0.16;
+        state.visualAmp += (state.amplitude - state.visualAmp) * 0.18;
+        state.phase += ((state.visualFreq / 45) * Math.PI * 2) * dt;
+
+        ctx.clearRect(0, 0, canvasW, canvasH);
+        const leftPad = 54, rightPad = 14;
+        const plotW = Math.max(canvasW - leftPad - rightPad, 20);
+        const midY = canvasH / 2;
+        const maxAmpPx = (canvasH / 2) - 26;
+
+        drawGrid(leftPad, rightPad, midY, maxAmpPx);
+
+        const useLiveAnalyser = (state.mode === 'live' && (state.isMicActive || state.isClipPlaying)) ||
+                                (state.mode === 'reallife' && state.isSynthPlaying);
+
+        if (useLiveAnalyser) {
+          drawLiveAnalyserWave(leftPad, plotW, midY, maxAmpPx);
+        } else if (state.mode === 'live') {
+          // Flat idle line when mic/clip is off
+          ctx.save();
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(leftPad, midY);
+          ctx.lineTo(leftPad + plotW, midY);
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          // Smooth animated mathematical waveform for Synth & Preview
+          const previewFreq = state.mode === 'reallife'
+            ? (state.realSound === 'dhol' ? 85 : (state.realSound === 'mosquito' ? 320 : 450))
+            : state.visualFreq;
+          const visibleCycles = previewFreq / 32;
+          const ampPx = (state.visualAmp / 100) * maxAmpPx;
+          const strokeColor = state.isSynthPlaying ? getVoiceCategory(previewFreq).stroke : '#64748b';
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(leftPad, 8, plotW, canvasH - 16);
+          ctx.clip();
+
+          ctx.beginPath();
+          const samples = Math.max(Math.floor(plotW * 1.5), 320);
+          const drawMode = state.mode === 'voice' ? 'voice' : 'pure';
+          const drawWave = state.mode === 'reallife' ? 'sine' : state.waveType;
+
+          for (let i = 0; i <= samples; i++) {
+            const frac = i / samples;
+            const x = leftPad + frac * plotW;
+            const phaseRad = frac * visibleCycles * Math.PI * 2 - state.phase;
+            const val = sampleMathWave(drawMode, drawWave, state.vowel, phaseRad);
+            const y = midY - val * ampPx;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = strokeColor;
+          ctx.lineWidth = state.isSynthPlaying ? 3.4 : 2.6;
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+          ctx.restore();
+
+          drawTeachingAnnotations(leftPad, plotW, midY, ampPx, visibleCycles);
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        applyLanguage();
+        requestAnimationFrame(animate);
+      });
+    })();
+  </script>
+</body>
+</html>
