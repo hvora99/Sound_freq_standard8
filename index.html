@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Sound Wave &amp; Voice Frequency Emulator</title>
   <style>
     /* ==========================================================================
-       Design Tokens & Base Reset (Clean White Classroom Projector Theme)
+       Design Tokens & Mobile-First Base Reset (Zero Horizontal Overflow)
        ========================================================================== */
     :root {
       --bg-page: #f8fafc;
@@ -22,6 +22,7 @@
       --accent: #4338ca;
       --accent-hover: #3730a3;
       --accent-soft: #eef2ff;
+      --teal: #0d9488;
 
       --play-bg: #059669;
       --play-hover: #047857;
@@ -56,6 +57,12 @@
       padding: 0;
     }
 
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      width: 100%;
+    }
+
     body {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Gujarati", "Helvetica Neue", Arial, sans-serif;
       background-color: var(--bg-page);
@@ -63,15 +70,17 @@
       line-height: 1.45;
       -webkit-font-smoothing: antialiased;
       min-height: 100vh;
-      padding: 12px 16px 24px;
+      padding: 10px 12px 24px;
     }
 
     .app-container {
-      max-width: 1240px;
+      width: 100%;
+      max-width: 1200px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
       gap: 12px;
+      min-width: 0;
     }
 
     /* ==========================================================================
@@ -81,30 +90,34 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: 12px 18px;
+      padding: 12px 14px;
       box-shadow: var(--shadow-sm);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
+      width: 100%;
     }
 
     .header-title-group {
       display: flex;
       flex-direction: column;
       gap: 2px;
+      min-width: 0;
+      flex: 1 1 220px;
     }
 
     .app-title {
-      font-size: clamp(1.2rem, 2.2vw, 1.6rem);
+      font-size: clamp(1.1rem, 3.8vw, 1.55rem);
       font-weight: 800;
       letter-spacing: -0.02em;
       color: var(--text-primary);
+      word-wrap: break-word;
     }
 
     .app-subtitle {
-      font-size: 0.9rem;
+      font-size: 0.84rem;
       color: var(--text-secondary);
       font-weight: 500;
     }
@@ -112,8 +125,17 @@
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
       flex-wrap: wrap;
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    @media (min-width: 640px) {
+      .header-actions {
+        width: auto;
+        justify-content: flex-end;
+      }
     }
 
     .lang-toggle {
@@ -123,15 +145,16 @@
       border-radius: 999px;
       padding: 3px;
       gap: 2px;
+      flex-shrink: 0;
     }
 
     .lang-btn {
       border: none;
       background: transparent;
       color: var(--text-secondary);
-      font-size: 0.88rem;
+      font-size: 0.84rem;
       font-weight: 800;
-      padding: 6px 14px;
+      padding: 6px 12px;
       border-radius: 999px;
       cursor: pointer;
       transition: all 0.15s ease;
@@ -148,29 +171,37 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 9px;
-      padding: 11px 22px;
-      min-width: 195px;
-      font-size: 1rem;
+      gap: 8px;
+      padding: 10px 16px;
+      min-height: 44px;
+      font-size: 0.94rem;
       font-weight: 800;
       color: #ffffff;
       background-color: var(--play-bg);
       border: none;
       border-radius: var(--radius-md);
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28);
+      box-shadow: 0 3px 10px rgba(5, 150, 105, 0.25);
       transition: background-color 0.15s ease, transform 0.1s ease;
       user-select: none;
+      flex: 1 1 auto;
+      max-width: 100%;
+    }
+
+    @media (min-width: 640px) {
+      .btn-primary {
+        flex: 0 0 auto;
+        min-width: 185px;
+      }
     }
 
     .btn-primary:hover {
       background-color: var(--play-hover);
-      transform: translateY(-1px);
     }
 
     .btn-primary.is-active {
       background-color: var(--stop-bg);
-      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
+      box-shadow: 0 3px 10px rgba(220, 38, 38, 0.28);
     }
 
     .btn-primary.is-active:hover {
@@ -183,6 +214,7 @@
       border-radius: 50%;
       background: #ffffff;
       display: none;
+      flex-shrink: 0;
     }
 
     .btn-primary.is-active .pulse-dot {
@@ -201,29 +233,40 @@
        ========================================================================== */
     .mode-tabs {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       padding: 6px;
       box-shadow: var(--shadow-sm);
+      width: 100%;
+    }
+
+    @media (min-width: 768px) {
+      .mode-tabs {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+      }
     }
 
     .mode-tab {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 11px 12px;
+      gap: 6px;
+      padding: 10px 8px;
+      min-height: 44px;
       border: 1.5px solid transparent;
       border-radius: var(--radius-md);
       background: transparent;
       color: var(--text-secondary);
-      font-size: 0.94rem;
+      font-size: 0.85rem;
       font-weight: 800;
       cursor: pointer;
       transition: all 0.15s ease;
+      text-align: center;
+      line-height: 1.2;
     }
 
     .mode-tab:hover {
@@ -239,8 +282,8 @@
     }
 
     .mode-tab svg {
-      width: 19px;
-      height: 19px;
+      width: 18px;
+      height: 18px;
       flex-shrink: 0;
     }
 
@@ -251,11 +294,13 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: 14px 16px;
+      padding: 12px 14px;
       box-shadow: var(--shadow-md);
       display: flex;
       flex-direction: column;
       gap: 10px;
+      width: 100%;
+      min-width: 0;
     }
 
     .hud-bar {
@@ -263,36 +308,36 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
 
     .hud-metrics {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 6px;
     }
 
     .hud-badge {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       background: var(--bg-subtle);
       border: 1.5px solid var(--border);
       border-radius: var(--radius-sm);
-      padding: 6px 12px;
+      padding: 5px 10px;
     }
 
     .hud-label {
-      font-size: 0.76rem;
+      font-size: 0.72rem;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       color: var(--text-muted);
     }
 
     .hud-val {
-      font-size: 1.25rem;
+      font-size: 1.08rem;
       font-weight: 900;
       color: var(--text-primary);
       font-variant-numeric: tabular-nums;
@@ -301,15 +346,14 @@
     .voice-pill {
       display: inline-flex;
       align-items: center;
-      padding: 6px 14px;
+      padding: 5px 11px;
       border-radius: 999px;
-      font-size: 0.9rem;
+      font-size: 0.82rem;
       font-weight: 800;
     }
 
     .voice-pill.deep { background: #dbeafe; color: #1e40af; }
     .voice-pill.male { background: #e0e7ff; color: #3730a3; }
-    .voice-pill.overlap { background: #ede9fe; color: #6d28d9; }
     .voice-pill.female { background: #fce7f3; color: #be185d; }
     .voice-pill.child { background: #fef3c7; color: #b45309; }
     .voice-pill.neutral { background: #e2e8f0; color: #334155; }
@@ -317,15 +361,15 @@
     .hud-right {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
 
     .checkbox-toggle {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      font-size: 0.86rem;
+      gap: 6px;
+      font-size: 0.84rem;
       font-weight: 700;
       color: var(--text-secondary);
       cursor: pointer;
@@ -337,15 +381,16 @@
       height: 17px;
       accent-color: var(--accent);
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     .status-pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 5px 12px;
+      padding: 4px 10px;
       border-radius: 999px;
-      font-size: 0.8rem;
+      font-size: 0.76rem;
       font-weight: 800;
       letter-spacing: 0.03em;
       background: #f1f5f9;
@@ -374,39 +419,146 @@
     .canvas-wrapper {
       position: relative;
       width: 100%;
-      height: 230px;
+      height: 205px;
       border-radius: var(--radius-md);
       overflow: hidden;
       background: #ffffff;
       border: 1.5px solid var(--border-strong);
+      touch-action: none;
+    }
+
+    @media (min-width: 768px) {
+      .canvas-wrapper {
+        height: 235px;
+      }
     }
 
     canvas#waveformCanvas {
       display: block;
       width: 100%;
       height: 100%;
+      touch-action: none;
     }
 
-    /* Aligned Voice Range Bar (Shared under Canvas for instant classroom visibility) */
+    .pinch-hint {
+      position: absolute;
+      bottom: 6px;
+      right: 8px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.85);
+      padding: 2px 7px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    /* Compact Main Canvas Zoom & Height Boost Controls */
+    .main-zoom-bar {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+
+    @media (min-width: 768px) {
+      .main-zoom-bar {
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+    }
+
+    .zoom-control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .zoom-control-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--text-secondary);
+    }
+
+    .zoom-val-badge {
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .zoom-stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .btn-step {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-primary);
+      font-size: 1.1rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.12s;
+    }
+
+    .btn-step:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-auto-pill {
+      padding: 0 10px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .btn-auto-pill.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #ffffff;
+    }
+
+    /* Aligned Voice Range Bar (60 Hz to 500 Hz) */
     .freq-scale-container {
       position: relative;
       padding-top: 2px;
       user-select: none;
+      width: 100%;
     }
 
     .voice-bands-track {
       position: relative;
-      height: 18px;
+      height: 16px;
       background: var(--bg-subtle);
       border-radius: 999px;
       border: 1px solid var(--border-strong);
       overflow: visible;
     }
 
-    /* Linear mapping for 60 Hz to 500 Hz (span = 440 Hz):
-       Male:   85–180 Hz  -> left: 5.68%, width: 21.59%
-       Female: 165–255 Hz -> left: 23.86%, width: 20.45%
-       Child:  255–500 Hz -> left: 44.32%, width: 55.68% */
     .band-male {
       position: absolute;
       top: 0; bottom: 0;
@@ -440,12 +592,12 @@
       position: absolute;
       top: 50%;
       left: 18.18%;
-      width: 16px;
-      height: 16px;
+      width: 15px;
+      height: 15px;
       border-radius: 50%;
       background: #0f172a;
-      border: 3px solid #ffffff;
-      box-shadow: 0 0 0 2.5px var(--accent);
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 0 0 2px var(--accent);
       transform: translate(-50%, -50%);
       transition: left 0.08s linear;
       z-index: 3;
@@ -453,9 +605,9 @@
 
     .scale-ticks {
       position: relative;
-      height: 18px;
-      margin-top: 4px;
-      font-size: 0.74rem;
+      height: 16px;
+      margin-top: 3px;
+      font-size: 0.72rem;
       font-weight: 800;
       color: var(--text-muted);
       font-variant-numeric: tabular-nums;
@@ -476,9 +628,9 @@
     .voice-legend {
       display: flex;
       flex-wrap: wrap;
-      gap: 14px;
+      gap: 8px 14px;
       margin-top: 4px;
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       font-weight: 700;
       color: var(--text-secondary);
     }
@@ -486,14 +638,15 @@
     .legend-item {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
 
     .legend-swatch {
-      width: 12px;
-      height: 12px;
+      width: 11px;
+      height: 11px;
       border-radius: 3px;
       display: inline-block;
+      flex-shrink: 0;
     }
 
     .swatch-male { background: var(--male-bg); border: 1.5px solid var(--boy-color); }
@@ -501,12 +654,14 @@
     .swatch-child { background: var(--child-bg); border: 1.5px solid var(--child-color); }
 
     /* ==========================================================================
-       Tab Sections
+       Tab Sections & Cards
        ========================================================================== */
     .tab-section {
       display: none;
       flex-direction: column;
       gap: 12px;
+      width: 100%;
+      min-width: 0;
     }
 
     .tab-section.active {
@@ -517,38 +672,54 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: 16px 18px;
+      padding: 14px;
       box-shadow: var(--shadow-sm);
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
+      width: 100%;
+      min-width: 0;
     }
 
     /* ==========================================================================
-       TAB 1: Live Mic, Diagnostics, Upload Fallback & Boy vs Girl Cards
+       TAB 1: Live Mic, Upload Fallback & Boy vs Girl Cards
        ========================================================================== */
     .live-controls-bar {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    @media (min-width: 768px) {
+      .live-controls-bar {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
     }
 
     .live-btn-group {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+      width: 100%;
+    }
+
+    @media (min-width: 768px) {
+      .live-btn-group {
+        width: auto;
+      }
     }
 
     .btn-secondary {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 10px 16px;
-      font-size: 0.92rem;
+      gap: 7px;
+      padding: 10px 14px;
+      min-height: 44px;
+      font-size: 0.88rem;
       font-weight: 800;
       color: var(--text-primary);
       background: var(--bg-subtle);
@@ -556,6 +727,14 @@
       border-radius: var(--radius-md);
       cursor: pointer;
       transition: all 0.15s ease;
+      flex: 1 1 auto;
+      text-align: center;
+    }
+
+    @media (min-width: 640px) {
+      .btn-secondary {
+        flex: 0 0 auto;
+      }
     }
 
     .btn-secondary:hover {
@@ -565,15 +744,20 @@
     }
 
     .btn-small {
-      padding: 6px 11px;
+      padding: 8px 11px;
+      min-height: 36px;
       font-size: 0.8rem;
-      font-weight: 700;
+      font-weight: 800;
       border-radius: var(--radius-sm);
       border: 1.5px solid var(--border-strong);
       background: #ffffff;
       color: var(--text-secondary);
       cursor: pointer;
       transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
     }
 
     .btn-small:hover {
@@ -581,10 +765,20 @@
       color: var(--text-primary);
     }
 
-    /* Live Volume Meter */
+    .btn-zoom-card {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .btn-zoom-card:hover {
+      background: var(--accent-hover);
+      color: #ffffff;
+    }
+
     .meter-box {
       flex: 1;
-      min-width: 220px;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       gap: 5px;
@@ -593,7 +787,7 @@
     .meter-header {
       display: flex;
       justify-content: space-between;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 800;
       color: var(--text-secondary);
     }
@@ -621,10 +815,10 @@
       border: 1.5px solid #fcd34d;
       border-left: 5px solid #d97706;
       border-radius: var(--radius-md);
-      padding: 13px 15px;
-      font-size: 0.9rem;
+      padding: 12px 14px;
+      font-size: 0.88rem;
       color: #78350f;
-      line-height: 1.55;
+      line-height: 1.5;
     }
 
     .diagnostic-box.visible {
@@ -632,14 +826,14 @@
     }
 
     .diagnostic-box h3 {
-      font-size: 0.98rem;
+      font-size: 0.95rem;
       font-weight: 800;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
       color: #92400e;
     }
 
     .diagnostic-box ol {
-      margin-left: 20px;
+      margin-left: 18px;
       display: flex;
       flex-direction: column;
       gap: 4px;
@@ -651,11 +845,11 @@
       align-items: center;
       flex-wrap: wrap;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       background: #f0f9ff;
       border: 1.5px solid #bae6fd;
       border-radius: var(--radius-md);
-      padding: 10px 14px;
+      padding: 10px 12px;
     }
 
     .clip-player-bar.visible {
@@ -663,34 +857,43 @@
     }
 
     .clip-filename {
-      font-size: 0.9rem;
+      font-size: 0.86rem;
       font-weight: 800;
       color: #0369a1;
       display: flex;
       align-items: center;
       gap: 6px;
+      word-break: break-all;
     }
 
     .clip-controls {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
     }
 
-    /* Boy vs Girl Comparison Grid */
+    /* Boy vs Girl Comparison Grid (1-col mobile, 2-col desktop) */
     .compare-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      width: 100%;
+    }
+
+    @media (min-width: 768px) {
+      .compare-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
     }
 
     .compare-card {
       border-radius: var(--radius-lg);
-      padding: 15px 16px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
       gap: 10px;
       box-shadow: var(--shadow-sm);
+      min-width: 0;
     }
 
     .compare-card.girl-card {
@@ -712,7 +915,7 @@
     }
 
     .compare-title {
-      font-size: 1.08rem;
+      font-size: 1.02rem;
       font-weight: 900;
     }
 
@@ -720,9 +923,9 @@
     .boy-card .compare-title { color: var(--boy-dark); }
 
     .compare-hz-badge {
-      font-size: 1.25rem;
+      font-size: 1.15rem;
       font-weight: 900;
-      padding: 4px 12px;
+      padding: 4px 11px;
       border-radius: 999px;
       background: #ffffff;
       font-variant-numeric: tabular-nums;
@@ -734,12 +937,13 @@
 
     .mini-canvas-wrap {
       width: 100%;
-      height: 105px;
+      height: 112px;
       background: #ffffff;
       border-radius: var(--radius-sm);
-      border: 1.5px solid var(--border);
+      border: 1.5px solid var(--border-strong);
       overflow: hidden;
       position: relative;
+      cursor: pointer;
     }
 
     .mini-canvas-wrap canvas {
@@ -754,7 +958,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 700;
       color: var(--text-muted);
       text-align: center;
@@ -762,45 +966,47 @@
       pointer-events: none;
     }
 
+    .mini-tap-badge {
+      position: absolute;
+      bottom: 5px;
+      right: 6px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      background: rgba(15, 23, 42, 0.72);
+      color: #ffffff;
+      padding: 2px 7px;
+      border-radius: 999px;
+      display: none;
+      pointer-events: none;
+    }
+
+    .mini-tap-badge.visible {
+      display: inline-block;
+    }
+
     .compare-actions {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
     }
 
-    .btn-capture-girl {
-      background: var(--girl-color);
+    .btn-capture-girl, .btn-capture-boy {
       color: #ffffff;
       border: none;
-      padding: 9px 14px;
+      padding: 9px 13px;
+      min-height: 38px;
       border-radius: var(--radius-sm);
-      font-size: 0.88rem;
+      font-size: 0.84rem;
       font-weight: 800;
       cursor: pointer;
       transition: opacity 0.15s;
     }
 
-    .btn-capture-boy {
-      background: var(--boy-color);
-      color: #ffffff;
-      border: none;
-      padding: 9px 14px;
-      border-radius: var(--radius-sm);
-      font-size: 0.88rem;
-      font-weight: 800;
-      cursor: pointer;
-      transition: opacity 0.15s;
-    }
-
-    .btn-capture-girl:hover, .btn-capture-boy:hover {
-      opacity: 0.9;
-    }
-
-    .btn-capture-girl:disabled, .btn-capture-boy:disabled {
-      opacity: 0.6;
-      cursor: wait;
-    }
+    .btn-capture-girl { background: var(--girl-color); }
+    .btn-capture-boy { background: var(--boy-color); }
+    .btn-capture-girl:hover, .btn-capture-boy:hover { opacity: 0.9; }
+    .btn-capture-girl:disabled, .btn-capture-boy:disabled { opacity: 0.6; cursor: wait; }
 
     /* Comparison Result Banner */
     .comparison-banner {
@@ -808,26 +1014,45 @@
       background: linear-gradient(135deg, #eef2ff 0%, #fdf2f8 100%);
       border: 2px solid var(--accent);
       border-radius: var(--radius-lg);
-      padding: 14px 18px;
+      padding: 14px 16px;
       text-align: center;
       box-shadow: var(--shadow-md);
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
     }
 
     .comparison-banner.visible {
-      display: block;
+      display: flex;
     }
 
     .comparison-banner-title {
-      font-size: 1.12rem;
+      font-size: 1.05rem;
       font-weight: 900;
       color: var(--text-primary);
-      margin-bottom: 4px;
     }
 
     .comparison-banner-sub {
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       font-weight: 600;
       color: var(--text-secondary);
+    }
+
+    .btn-compare-zoom {
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      padding: 10px 18px;
+      min-height: 42px;
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(67, 56, 202, 0.28);
+    }
+
+    .btn-compare-zoom:hover {
+      background: var(--accent-hover);
     }
 
     /* ==========================================================================
@@ -835,14 +1060,21 @@
        ========================================================================== */
     .controls-grid {
       display: grid;
-      grid-template-columns: 1.3fr 1fr;
+      grid-template-columns: 1fr;
       gap: 12px;
+    }
+
+    @media (min-width: 840px) {
+      .controls-grid {
+        grid-template-columns: 1.25fr 1fr;
+      }
     }
 
     .control-group {
       display: flex;
       flex-direction: column;
       gap: 7px;
+      min-width: 0;
     }
 
     .control-header {
@@ -853,13 +1085,13 @@
     }
 
     .control-label {
-      font-size: 0.96rem;
+      font-size: 0.92rem;
       font-weight: 800;
       color: var(--text-primary);
     }
 
     .control-readout {
-      font-size: 1.15rem;
+      font-size: 1.08rem;
       font-weight: 900;
       color: var(--accent);
       font-variant-numeric: tabular-nums;
@@ -869,7 +1101,7 @@
       -webkit-appearance: none;
       appearance: none;
       width: 100%;
-      height: 11px;
+      height: 10px;
       border-radius: 999px;
       background: #e2e8f0;
       outline: none;
@@ -901,15 +1133,21 @@
     .slider-endpoints {
       display: flex;
       justify-content: space-between;
-      font-size: 0.8rem;
+      font-size: 0.76rem;
       font-weight: 700;
       color: var(--text-muted);
     }
 
     .presets-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: 1fr;
       gap: 8px;
+    }
+
+    @media (min-width: 480px) {
+      .presets-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
     }
 
     .preset-btn {
@@ -917,6 +1155,7 @@
       align-items: center;
       justify-content: space-between;
       padding: 10px 12px;
+      min-height: 44px;
       background: var(--bg-subtle);
       border: 1.5px solid var(--border);
       border-radius: var(--radius-md);
@@ -926,25 +1165,26 @@
       color: var(--text-primary);
     }
 
-    .preset-btn:hover {
-      background: #e2e8f0;
-      border-color: var(--border-strong);
-    }
-
     .preset-btn.active {
       background: var(--accent-soft);
       border-color: var(--accent);
       color: var(--accent);
     }
 
-    .preset-title { font-size: 0.88rem; font-weight: 800; }
-    .preset-hz { font-size: 0.82rem; font-weight: 800; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .preset-title { font-size: 0.86rem; font-weight: 800; }
+    .preset-hz { font-size: 0.8rem; font-weight: 800; color: var(--text-muted); font-variant-numeric: tabular-nums; }
     .preset-btn.active .preset-hz { color: var(--accent); }
 
     .choice-grid-3 {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (min-width: 480px) {
+      .choice-grid-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
     }
 
     .choice-btn {
@@ -952,22 +1192,17 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      padding: 13px 10px;
+      gap: 5px;
+      padding: 12px 10px;
       background: var(--bg-subtle);
       border: 1.5px solid var(--border);
       border-radius: var(--radius-md);
       cursor: pointer;
-      font-size: 0.92rem;
+      font-size: 0.88rem;
       font-weight: 800;
       color: var(--text-primary);
       transition: all 0.15s ease;
       text-align: center;
-    }
-
-    .choice-btn:hover {
-      background: #e2e8f0;
-      border-color: var(--border-strong);
     }
 
     .choice-btn.active {
@@ -978,14 +1213,12 @@
     }
 
     .choice-sub {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 700;
       color: var(--text-muted);
     }
 
-    .choice-btn.active .choice-sub {
-      color: var(--accent);
-    }
+    .choice-btn.active .choice-sub { color: var(--accent); }
 
     .wave-icon {
       width: 34px;
@@ -1002,8 +1235,8 @@
       border: 1px solid var(--border);
       border-left: 4px solid var(--accent);
       border-radius: var(--radius-sm);
-      padding: 12px 14px;
-      font-size: 0.9rem;
+      padding: 11px 13px;
+      font-size: 0.86rem;
       color: var(--text-secondary);
       line-height: 1.5;
     }
@@ -1015,40 +1248,177 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      padding: 12px 16px;
+      padding: 12px 14px;
       box-shadow: var(--shadow-sm);
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-      font-size: 0.85rem;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      font-size: 0.84rem;
       color: var(--text-secondary);
     }
 
-    .concept-item { display: flex; flex-direction: column; gap: 2px; }
-    .concept-title { font-weight: 800; color: var(--accent); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.03em; }
-
-    /* ==========================================================================
-       Responsive Breakpoints
-       ========================================================================== */
-    @media (max-width: 920px) {
-      .controls-grid, .compare-grid, .concept-strip {
-        grid-template-columns: 1fr;
+    @media (min-width: 768px) {
+      .concept-strip {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
       }
     }
 
-    @media (max-width: 680px) {
-      .mode-tabs {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+    .concept-item { display: flex; flex-direction: column; gap: 2px; }
+    .concept-title { font-weight: 800; color: var(--accent); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+
+    /* ==========================================================================
+       FULL-SCREEN WAVE ZOOM & ZIGZAG INSPECTOR MODAL
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(3px);
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      background: var(--bg-card);
+      width: 100%;
+      max-width: 1020px;
+      max-height: 96vh;
+      border-radius: var(--radius-lg);
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.35);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 12px 14px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-title {
+      font-size: 1.02rem;
+      font-weight: 900;
+      color: var(--text-primary);
+    }
+
+    .modal-close-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-primary);
+      font-size: 1.2rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .modal-body {
+      padding: 12px 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-view-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .modal-tab-btn {
+      padding: 9px 6px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .modal-tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .modal-peak-banner {
+      background: #ecfdf5;
+      border: 1.5px solid #6ee7b7;
+      color: #065f46;
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .modal-canvas-wrap {
+      width: 100%;
+      height: 280px;
+      background: #ffffff;
+      border: 2px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      position: relative;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    @media (min-width: 768px) {
+      .modal-canvas-wrap {
+        height: 330px;
       }
-      .choice-grid-3 {
-        grid-template-columns: 1fr;
+    }
+
+    canvas#modalZoomCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .modal-controls-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+
+    @media (min-width: 768px) {
+      .modal-controls-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
       }
-      .presets-grid {
-        grid-template-columns: 1fr;
-      }
-      .canvas-wrapper {
-        height: 195px;
-      }
+    }
+
+    .modal-toggles-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 2px;
     }
   </style>
 </head>
@@ -1058,7 +1428,7 @@
     <header class="app-header">
       <div class="header-title-group">
         <h1 class="app-title" data-i18n="appTitle">Sound Wave &amp; Voice Frequency Emulator</h1>
-        <p class="app-subtitle" data-i18n="appSubtitle">Classroom Projector Lab: Boy vs Girl Voice Pitch (Hz), Loudness &amp; Sound Waves</p>
+        <p class="app-subtitle" data-i18n="appSubtitle">Mobile &amp; Classroom Lab: Boy vs Girl Voice Pitch (Hz), Loudness &amp; Zigzag Waves</p>
       </div>
       <div class="header-actions">
         <div class="lang-toggle" role="group" aria-label="Language switcher">
@@ -1097,7 +1467,7 @@
       <div class="hud-bar">
         <div class="hud-metrics">
           <div class="hud-badge">
-            <span class="hud-label" data-i18n="hudFreq">Pitch (Hz)</span>
+            <span class="hud-label" data-i18n="hudFreq">Pitch</span>
             <span id="hudFreqVal" class="hud-val">-- Hz</span>
           </div>
           <div class="hud-badge">
@@ -1114,7 +1484,7 @@
         <div class="hud-right">
           <label class="checkbox-toggle">
             <input id="showLabelsToggle" type="checkbox" checked />
-            <span data-i18n="showLabels">Show Wave Labels</span>
+            <span data-i18n="showLabels">Wave Labels</span>
           </label>
           <div id="statusPill" class="status-pill">
             <span class="dot"></span>
@@ -1123,8 +1493,37 @@
         </div>
       </div>
 
-      <div class="canvas-wrapper">
+      <div class="canvas-wrapper" id="mainCanvasWrap">
         <canvas id="waveformCanvas"></canvas>
+        <span class="pinch-hint" data-i18n="pinchHint">Pinch to Zoom</span>
+      </div>
+
+      <!-- Compact Main Canvas Zoom & Height Boost Controls -->
+      <div class="main-zoom-bar">
+        <div class="zoom-control-row">
+          <div class="zoom-control-header">
+            <span data-i18n="mainTimeZoomLabel">Horizontal Time Zoom (Zigzag Density)</span>
+            <span id="mainTimeZoomVal" class="zoom-val-badge">45 ms</span>
+          </div>
+          <div class="zoom-stepper">
+            <button type="button" id="mainTimeMinus" class="btn-step" aria-label="Zoom in time">−</button>
+            <input id="mainTimeSlider" type="range" min="10" max="120" step="5" value="45" />
+            <button type="button" id="mainTimePlus" class="btn-step" aria-label="Zoom out time">+</button>
+          </div>
+        </div>
+
+        <div class="zoom-control-row">
+          <div class="zoom-control-header">
+            <span data-i18n="mainHeightZoomLabel">Vertical Height Zoom (Amplitude Boost)</span>
+            <span id="mainHeightZoomVal" class="zoom-val-badge">Auto</span>
+          </div>
+          <div class="zoom-stepper">
+            <button type="button" id="mainHeightAutoBtn" class="btn-auto-pill active" data-i18n="autoBtn">Auto</button>
+            <button type="button" id="mainHeightMinus" class="btn-step" aria-label="Decrease height">−</button>
+            <input id="mainHeightSlider" type="range" min="1" max="8" step="0.5" value="3" />
+            <button type="button" id="mainHeightPlus" class="btn-step" aria-label="Increase height">+</button>
+          </div>
+        </div>
       </div>
 
       <!-- Visual Voice Range Bar (60 Hz to 500 Hz) -->
@@ -1146,15 +1545,15 @@
         <div class="voice-legend">
           <span class="legend-item">
             <span class="legend-swatch swatch-male"></span>
-            <span data-i18n="rangeMale">Male Voice: 85–180 Hz</span>
+            <span data-i18n="rangeMale">Male: 85–180 Hz</span>
           </span>
           <span class="legend-item">
             <span class="legend-swatch swatch-female"></span>
-            <span data-i18n="rangeFemale">Female / Girl Voice: 165–255 Hz</span>
+            <span data-i18n="rangeFemale">Female / Girl: 165–255 Hz</span>
           </span>
           <span class="legend-item">
             <span class="legend-swatch swatch-child"></span>
-            <span data-i18n="rangeChild">High Child Voice: 255–450+ Hz</span>
+            <span data-i18n="rangeChild">Child: 255–450+ Hz</span>
           </span>
         </div>
       </div>
@@ -1164,7 +1563,6 @@
          TAB 1: LIVE VOICE: BOY VS GIRL
          ====================================================================== -->
     <section id="section-live" class="tab-section active">
-      <!-- Mic & Audio Upload Controls Card -->
       <div class="card">
         <div class="live-controls-bar">
           <div class="live-btn-group">
@@ -1174,7 +1572,7 @@
             </button>
             <label for="audioFileInput" class="btn-secondary" role="button" tabindex="0">
               <span>📁</span>
-              <span data-i18n="uploadClipBtn">Upload Voice Clip (MP3 / WAV / M4A)</span>
+              <span data-i18n="uploadClipBtn">Upload Voice Clip (MP3 / WAV)</span>
             </label>
             <input id="audioFileInput" type="file" accept="audio/*" style="display:none;" />
           </div>
@@ -1213,35 +1611,39 @@
 
       <!-- Boy vs Girl Side-by-Side Comparison Panel -->
       <div class="compare-grid">
-        <!-- Left Card: Girl's Voice -->
+        <!-- Girl's Voice Card -->
         <div class="compare-card girl-card">
           <div class="compare-card-header">
             <span class="compare-title" data-i18n="girlCardTitle">👧 Girl's Voice (છોકરીનો અવાજ)</span>
             <span id="girlHzBadge" class="compare-hz-badge">-- Hz</span>
           </div>
-          <div class="mini-canvas-wrap">
+          <div class="mini-canvas-wrap" id="girlCanvasWrap" title="Tap to Zoom Zigzag">
             <canvas id="girlMiniCanvas"></canvas>
             <div id="girlPlaceholder" class="mini-placeholder" data-i18n="girlPlaceholder">Start Mic or Clip, then click "Capture Girl (3 sec)"</div>
+            <span id="girlTapBadge" class="mini-tap-badge" data-i18n="tapToZoom">Tap to Zoom 🔍</span>
           </div>
           <div class="compare-actions">
             <button id="captureGirlBtn" type="button" class="btn-capture-girl" data-i18n="captureGirlBtn">Capture Girl (3 sec)</button>
+            <button id="zoomGirlBtn" type="button" class="btn-small btn-zoom-card" data-i18n="zoomZigzagBtn">🔍 Zoom Zigzag</button>
             <button id="demoGirlBtn" type="button" class="btn-small" data-i18n="demoGirlBtn">Demo: Girl (260 Hz)</button>
             <button id="clearGirlBtn" type="button" class="btn-small" data-i18n="clearBtn">Clear</button>
           </div>
         </div>
 
-        <!-- Right Card: Boy's Voice -->
+        <!-- Boy's Voice Card -->
         <div class="compare-card boy-card">
           <div class="compare-card-header">
             <span class="compare-title" data-i18n="boyCardTitle">👦 Boy's Voice (છોકરાનો અવાજ)</span>
             <span id="boyHzBadge" class="compare-hz-badge">-- Hz</span>
           </div>
-          <div class="mini-canvas-wrap">
+          <div class="mini-canvas-wrap" id="boyCanvasWrap" title="Tap to Zoom Zigzag">
             <canvas id="boyMiniCanvas"></canvas>
             <div id="boyPlaceholder" class="mini-placeholder" data-i18n="boyPlaceholder">Start Mic or Clip, then click "Capture Boy (3 sec)"</div>
+            <span id="boyTapBadge" class="mini-tap-badge" data-i18n="tapToZoom">Tap to Zoom 🔍</span>
           </div>
           <div class="compare-actions">
             <button id="captureBoyBtn" type="button" class="btn-capture-boy" data-i18n="captureBoyBtn">Capture Boy (3 sec)</button>
+            <button id="zoomBoyBtn" type="button" class="btn-small btn-zoom-card" data-i18n="zoomZigzagBtn">🔍 Zoom Zigzag</button>
             <button id="demoBoyBtn" type="button" class="btn-small" data-i18n="demoBoyBtn">Demo: Boy (135 Hz)</button>
             <button id="clearBoyBtn" type="button" class="btn-small" data-i18n="clearBtn">Clear</button>
           </div>
@@ -1252,6 +1654,7 @@
       <div id="comparisonBanner" class="comparison-banner">
         <div id="comparisonBannerTitle" class="comparison-banner-title"></div>
         <div id="comparisonBannerSub" class="comparison-banner-sub"></div>
+        <button id="compareZoomBothBtn" type="button" class="btn-compare-zoom" data-i18n="compareZoomBothBtn">🔍 Zoom &amp; Compare Both (Zigzag)</button>
       </div>
     </section>
 
@@ -1260,7 +1663,6 @@
          ====================================================================== -->
     <section id="section-synth" class="tab-section">
       <div class="controls-grid">
-        <!-- Left Card: Sliders & Voice Presets -->
         <div class="card">
           <div class="control-group">
             <div class="control-header">
@@ -1309,10 +1711,8 @@
           </div>
         </div>
 
-        <!-- Right Card: Mode-Specific Synth Controls -->
         <div class="card">
-          <!-- Tab 2 Sub-panel: Human Voice Synth -->
-          <div id="subpanel-voice" style="display:flex; flex-direction:column; gap:14px;">
+          <div id="subpanel-voice" style="display:flex; flex-direction:column; gap:12px;">
             <div class="control-group">
               <span class="control-label" data-i18n="vowelSelectLabel">Select Human Vowel Sound</span>
               <div class="choice-grid-3">
@@ -1335,8 +1735,7 @@
             </div>
           </div>
 
-          <!-- Tab 3 Sub-panel: Pure Waves -->
-          <div id="subpanel-pure" style="display:none; flex-direction:column; gap:14px;">
+          <div id="subpanel-pure" style="display:none; flex-direction:column; gap:12px;">
             <div class="control-group">
               <span class="control-label" data-i18n="waveSelectLabel">Wave Type Selector</span>
               <div class="choice-grid-3">
@@ -1357,7 +1756,7 @@
 
             <label class="checkbox-toggle">
               <input id="bassBoostToggle" type="checkbox" checked />
-              <span data-i18n="bassBoostLabel">Speaker Bass Boost (Makes 60–180 Hz clear on laptop/projector speakers)</span>
+              <span data-i18n="bassBoostLabel">Speaker Bass Boost (Makes 60–180 Hz clear on mobile/laptop speakers)</span>
             </label>
 
             <div class="info-box" id="pureWaveInfoBox"></div>
@@ -1415,21 +1814,99 @@
     </footer>
   </div>
 
+  <!-- ========================================================================
+       FULL-SCREEN WAVE ZOOM & ZIGZAG INSPECTOR MODAL
+       ======================================================================== -->
+  <div id="zoomModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitleText">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modalTitleText" class="modal-title" data-i18n="modalTitle">🔍 Wave Zoom &amp; Zigzag Inspector</h2>
+        <button type="button" id="modalCloseBtn" class="modal-close-btn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- View Selector Tabs -->
+        <div class="modal-view-tabs">
+          <button type="button" class="modal-tab-btn" data-mview="girl" data-i18n="modalTabGirl">👧 Girl Voice</button>
+          <button type="button" class="modal-tab-btn" data-mview="boy" data-i18n="modalTabBoy">👦 Boy Voice</button>
+          <button type="button" class="modal-tab-btn active" data-mview="both" data-i18n="modalTabBoth">⚖️ Compare Both</button>
+        </div>
+
+        <!-- Live Peak Count Readout Banner -->
+        <div id="modalPeakBanner" class="modal-peak-banner"></div>
+
+        <!-- High-DPI Interactive Zoom Canvas -->
+        <div class="modal-canvas-wrap" id="modalCanvasWrap">
+          <canvas id="modalZoomCanvas"></canvas>
+          <span class="pinch-hint" data-i18n="modalGestureHint">Drag to Pan • Pinch to Zoom</span>
+        </div>
+
+        <!-- Zoom, Height & Pan Controls -->
+        <div class="modal-controls-grid">
+          <div class="zoom-control-row">
+            <div class="zoom-control-header">
+              <span data-i18n="modalTimeZoom">Time Window (Zoom)</span>
+              <span id="modalTimeVal" class="zoom-val-badge">50 ms</span>
+            </div>
+            <div class="zoom-stepper">
+              <button type="button" id="modalTimeMinus" class="btn-step">−</button>
+              <input id="modalTimeSlider" type="range" min="10" max="250" step="5" value="50" />
+              <button type="button" id="modalTimePlus" class="btn-step">+</button>
+            </div>
+          </div>
+
+          <div class="zoom-control-row">
+            <div class="zoom-control-header">
+              <span data-i18n="modalHeightZoom">Height Zoom (Boost)</span>
+              <span id="modalHeightVal" class="zoom-val-badge">Auto-Fit</span>
+            </div>
+            <div class="zoom-stepper">
+              <button type="button" id="modalHeightAuto" class="btn-auto-pill active" data-i18n="autoFitBtn">Auto-Fit</button>
+              <input id="modalHeightSlider" type="range" min="1" max="10" step="0.5" value="2" />
+            </div>
+          </div>
+
+          <div class="zoom-control-row">
+            <div class="zoom-control-header">
+              <span data-i18n="modalPanLabel">Scroll / Pan Wave</span>
+              <span id="modalPanVal" class="zoom-val-badge">0 ms</span>
+            </div>
+            <div class="zoom-stepper">
+              <input id="modalPanSlider" type="range" min="0" max="200" step="1" value="0" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Toggles -->
+        <div class="modal-toggles-row">
+          <label class="checkbox-toggle">
+            <input id="modalShowPeaks" type="checkbox" checked />
+            <span data-i18n="modalShowPeaks">Show Peaks &amp; Count</span>
+          </label>
+          <label class="checkbox-toggle">
+            <input id="modalZigzagMode" type="checkbox" checked />
+            <span data-i18n="modalZigzagMode">High-Contrast Zigzag Mode</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     /**
-     * Sound Wave & Voice Frequency Emulator — Classroom Projector Edition
-     * Zero-dependency Single-File Web Audio API + High-DPI Canvas + Autocorrelation Pitch Detection
+     * Sound Wave & Voice Frequency Emulator — Mobile-First & Classroom Projector Edition
+     * Single-File Web Audio API + High-DPI Canvas + Continuous PCM Capture + Wave Zoom & Zigzag Inspector
      */
     (function () {
       'use strict';
 
       // =========================================================================
-      // Internationalization (English / Gujarati)
+      // Internationalization (English / ગુજરાતી)
       // =========================================================================
       const I18N = {
         en: {
           appTitle: 'Sound Wave & Voice Frequency Emulator',
-          appSubtitle: 'Classroom Projector Lab: Boy vs Girl Voice Pitch (Hz), Loudness & Sound Waves',
+          appSubtitle: 'Mobile & Classroom Lab: Boy vs Girl Voice Pitch (Hz), Loudness & Zigzag Waves',
           tabLive: 'Live Voice: Boy vs Girl',
           tabVoice: 'Human Voice Synth',
           tabPure: 'Pure Waves',
@@ -1438,18 +1915,22 @@
           stopMic: 'Stop Microphone',
           playSound: 'Play Sound',
           stopSound: 'Stop Sound',
-          hudFreq: 'Pitch (Hz)',
+          hudFreq: 'Pitch',
           hudAmp: 'Volume',
           hudPeriod: 'Period',
-          showLabels: 'Show Wave Labels',
+          showLabels: 'Wave Labels',
+          pinchHint: 'Pinch to Zoom',
+          mainTimeZoomLabel: 'Horizontal Time Zoom (Zigzag Density)',
+          mainHeightZoomLabel: 'Vertical Height Zoom (Amplitude Boost)',
+          autoBtn: 'Auto',
           statusReady: 'READY',
           statusMicLive: 'MIC LIVE',
           statusClipLive: 'AUDIO CLIP LIVE',
           statusAudioLive: 'LIVE AUDIO',
-          rangeMale: 'Male Voice: 85–180 Hz',
-          rangeFemale: 'Female / Girl Voice: 165–255 Hz',
-          rangeChild: 'High Child Voice: 255–450+ Hz',
-          uploadClipBtn: 'Upload Voice Clip (MP3 / WAV / M4A)',
+          rangeMale: 'Male: 85–180 Hz',
+          rangeFemale: 'Female / Girl: 165–255 Hz',
+          rangeChild: 'Child: 255–450+ Hz',
+          uploadClipBtn: 'Upload Voice Clip (MP3 / WAV)',
           liveVolLabel: 'Live Volume / Amplitude',
           clipPlay: '▶ Play',
           clipPause: '⏸ Pause',
@@ -1458,12 +1939,15 @@
           boyCardTitle: "👦 Boy's Voice (છોકરાનો અવાજ)",
           girlPlaceholder: 'Start Mic or Clip, then click "Capture Girl (3 sec)"',
           boyPlaceholder: 'Start Mic or Clip, then click "Capture Boy (3 sec)"',
+          tapToZoom: 'Tap to Zoom 🔍',
           captureGirlBtn: 'Capture Girl (3 sec)',
           captureBoyBtn: 'Capture Boy (3 sec)',
+          zoomZigzagBtn: '🔍 Zoom Zigzag',
           capturing: 'Capturing...',
           demoGirlBtn: 'Demo: Girl (260 Hz)',
           demoBoyBtn: 'Demo: Boy (135 Hz)',
           clearBtn: 'Clear',
+          compareZoomBothBtn: '🔍 Zoom & Compare Both (Zigzag)',
           freqLabel: 'Frequency (Pitch)',
           ampLabel: 'Wave Height (Volume / Amplitude)',
           ampQuiet: '0% — Quiet (Silent)',
@@ -1482,7 +1966,7 @@
           waveSine: 'Sine',
           waveTriangle: 'Triangle',
           waveSawtooth: 'Sawtooth',
-          bassBoostLabel: 'Speaker Bass Boost (Makes 60–180 Hz clear on laptop/projector speakers)',
+          bassBoostLabel: 'Speaker Bass Boost (Makes 60–180 Hz clear on mobile/laptop speakers)',
           pureSawInfo: '<strong>Sawtooth Wave (Closest to Human Vocal Cords):</strong> Rich in harmonics, just like raw vocal cords buzzing before your throat and mouth shape it into speech.',
           pureTriInfo: '<strong>Triangle Wave (Soft & Hollow):</strong> Gentle harmonics, similar to a flute. Switch to Sawtooth for the closest match to vocal cords.',
           pureSineInfo: '<strong>Sine Wave (Pure Tone):</strong> Single frequency with no harmonics—like a tuning fork. (Speaker Bass Boost helps small speakers reproduce low Hz clearly.)',
@@ -1501,25 +1985,35 @@
           conceptVocalTitle: 'Human Vocal Cords',
           conceptVocalDesc: 'Thicker, longer vocal cords vibrate slower (Male: 85–180 Hz). Shorter cords vibrate faster (Female & Child).',
           catSilent: 'Quiet / Listening...',
-          catDeepMale: 'Deep Male (85–180 Hz)',
+          catDeepMale: 'Male / Boy (85–180 Hz)',
           catFemale: 'Female / Girl (165–255 Hz)',
-          catChild: 'High Child Voice (255–450+ Hz)',
+          catChild: 'Child Voice (255–450+ Hz)',
           catSubBass: 'Very Deep / Bass',
-          canvasWavelength: 'Wavelength (Closer = High Pitch, Wider = Deep)',
+          canvasWavelength: 'Wavelength (Closer = High, Wider = Deep)',
           canvasAmplitude: 'Amplitude (Taller = Louder)',
           diagTitleIframe: 'Microphone Blocked Inside Preview Window',
           diagReasonIframe: 'Browser security blocks microphone access inside embedded preview windows (iframes).',
-          diagStep1: 'Save/Download this HTML file to your computer and open it directly in Chrome or Edge (or via localhost).',
-          diagStep2: 'OR use the "Upload Voice Clip" button above right now — no microphone permission needed! You can also use the "Demo" buttons below.',
-          diagTitleFile: 'Microphone Blocked on Local File',
-          diagReasonFile: 'Some browsers restrict microphone access on file:// URLs or permission was denied.',
-          diagTitleDenied: 'Microphone Permission Denied',
-          diagReasonDenied: 'Click the lock/microphone icon in your browser address bar, select "Allow", and try again.',
-          needSourceMsg: 'Please start the Microphone or play an Uploaded Voice Clip first (or click the Demo button!).'
+          diagStep1: 'Open this page directly via HTTPS (e.g. GitHub Pages) or localhost in Chrome/Edge.',
+          diagStep2: 'OR use "Upload Voice Clip" above right now — no mic permission needed! You can also try the Demo buttons.',
+          diagTitleDenied: 'Microphone Permission Blocked',
+          diagReasonDenied: 'Tap the tune/lock icon next to the URL in Chrome, set Microphone to "Allow", then reload and tap Start Microphone.',
+          needSourceMsg: 'Please tap "Start Microphone" or play an Uploaded Voice Clip first (or click the Demo button!).',
+          modalTitle: '🔍 Wave Zoom & Zigzag Inspector',
+          modalTabGirl: '👧 Girl Voice',
+          modalTabBoy: '👦 Boy Voice',
+          modalTabBoth: '⚖️ Compare Both',
+          modalGestureHint: 'Drag to Pan • Pinch to Zoom',
+          modalTimeZoom: 'Time Window (Zoom)',
+          modalHeightZoom: 'Height Zoom (Boost)',
+          autoFitBtn: 'Auto-Fit',
+          modalPanLabel: 'Scroll / Pan Wave',
+          modalShowPeaks: 'Show Peaks & Count',
+          modalZigzagMode: 'High-Contrast Zigzag Mode',
+          modalNoData: 'No voice captured yet. Capture a voice or tap Demo first!'
         },
         gu: {
           appTitle: 'ધ્વનિ તરંગ અને અવાજ ફ્રીક્વન્સી એમ્યુલેટર',
-          appSubtitle: 'ક્લાસરૂમ પ્રોજેક્ટર લેબ: છોકરો વિરુદ્ધ છોકરી અવાજની પિચ (Hz), મોટાઈ અને તરંગો',
+          appSubtitle: 'મોબાઈલ અને ક્લાસરૂમ લેબ: છોકરો vs છોકરી પિચ (Hz), મોટાઈ અને ઝિગઝેગ તરંગો',
           tabLive: 'લાઈવ અવાજ: છોકરો vs છોકરી',
           tabVoice: 'માનવ અવાજ સિન્થ',
           tabPure: 'શુદ્ધ તરંગો',
@@ -1528,32 +2022,39 @@
           stopMic: 'માઈક્રોફોન બંધ કરો',
           playSound: 'અવાજ ચાલુ કરો',
           stopSound: 'અવાજ બંધ કરો',
-          hudFreq: 'પિચ (Hz)',
-          hudAmp: 'અવાજ (ઊંચાઈ)',
+          hudFreq: 'પિચ',
+          hudAmp: 'અવાજ',
           hudPeriod: 'આવર્તકાળ',
-          showLabels: 'તરંગના નામ બતાવો',
+          showLabels: 'તરંગના નામ',
+          pinchHint: 'ઝૂમ કરવા પિંચ કરો',
+          mainTimeZoomLabel: 'આડો ટાઈમ ઝૂમ (ઝિગઝેગ ઘનતા)',
+          mainHeightZoomLabel: 'ઊભો ઊંચાઈ ઝૂમ (અવાજ બૂસ્ટ)',
+          autoBtn: 'ઓટો',
           statusReady: 'તૈયાર',
           statusMicLive: 'માઈક ચાલુ છે',
-          statusClipLive: 'ઓડિયો ક્લિપ ચાલુ છે',
+          statusClipLive: 'ઓડિયો ક્લિપ ચાલુ',
           statusAudioLive: 'અવાજ ચાલુ છે',
-          rangeMale: 'પુરુષ / છોકરાનો અવાજ: 85–180 Hz',
-          rangeFemale: 'સ્ત્રી / છોકરીનો અવાજ: 165–255 Hz',
-          rangeChild: 'બાળકનો પાતળો અવાજ: 255–450+ Hz',
+          rangeMale: 'પુરુષ / છોકરો: 85–180 Hz',
+          rangeFemale: 'સ્ત્રી / છોકરી: 165–255 Hz',
+          rangeChild: 'બાળક: 255–450+ Hz',
           uploadClipBtn: 'અવાજની ક્લિપ અપલોડ કરો (MP3 / WAV)',
           liveVolLabel: 'લાઈવ અવાજનું સ્તર (ઊંચાઈ)',
-          clipPlay: '▶ ચાલુ કરો',
+          clipPlay: '▶ ચાલુ',
           clipPause: '⏸ થોભો',
-          clipStop: '⏹ બંધ કરો',
+          clipStop: '⏹ બંધ',
           girlCardTitle: '👧 છોકરીનો અવાજ (Girl)',
           boyCardTitle: '👦 છોકરાનો અવાજ (Boy)',
           girlPlaceholder: 'માઈક કે ક્લિપ ચાલુ કરી "છોકરીનો અવાજ નોંધો (3 સે.)" દબાવો',
           boyPlaceholder: 'માઈક કે ક્લિપ ચાલુ કરી "છોકરાનો અવાજ નોંધો (3 સે.)" દબાવો',
+          tapToZoom: 'ઝૂમ કરવા ટચ કરો 🔍',
           captureGirlBtn: 'છોકરીનો અવાજ નોંધો (3 સે.)',
           captureBoyBtn: 'છોકરાનો અવાજ નોંધો (3 સે.)',
+          zoomZigzagBtn: '🔍 ઝિગઝેગ ઝૂમ',
           capturing: 'નોંધાઈ રહ્યું છે...',
           demoGirlBtn: 'ડેમો: છોકરી (260 Hz)',
           demoBoyBtn: 'ડેમો: છોકરો (135 Hz)',
           clearBtn: 'સાફ કરો',
+          compareZoomBothBtn: '🔍 બંને ઝિગઝેગ ઝૂમ કરી સરખાવો',
           freqLabel: 'ફ્રીક્વન્સી (પિચ / જાડો-પાતળો અવાજ)',
           ampLabel: 'તરંગની ઊંચાઈ (ધીમો / મોટો અવાજ)',
           ampQuiet: '0% — ધીમો અવાજ (શાંત)',
@@ -1572,7 +2073,7 @@
           waveSine: 'સાઈન (Sine)',
           waveTriangle: 'ત્રિકોણ (Triangle)',
           waveSawtooth: 'સોટૂથ (Sawtooth)',
-          bassBoostLabel: 'સ્પીકર બાસ બૂસ્ટ (લેપટોપ/પ્રોજેક્ટરમાં 60–180 Hz અવાજ સ્પષ્ટ સંભળાય)',
+          bassBoostLabel: 'સ્પીકર બાસ બૂસ્ટ (મોબાઈલ/લેપટોપમાં 60–180 Hz અવાજ સ્પષ્ટ સંભળાય)',
           pureSawInfo: '<strong>સોટૂથ તરંગ (માનવ સ્વરતંતુની સૌથી નજીક):</strong> તેમાં અનેક હાર્મોનિક્સ હોય છે, જે બિલકુલ માણસના ગળાના કંપન જેવો અવાજ બનાવે છે.',
           pureTriInfo: '<strong>ત્રિકોણ તરંગ (નરમ અવાજ):</strong> વાંસળી જેવો હળવો અવાજ આપે છે. માનવ સ્વરતંતુ જેવા અવાજ માટે સોટૂથ પસંદ કરો.',
           pureSineInfo: '<strong>સાઈન તરંગ (શુદ્ધ સ્વર):</strong> ફક્ત એક જ ફ્રીક્વન્સીનો અવાજ. (બાસ બૂસ્ટ નાના સ્પીકરમાં ઓછા Hz નો અવાજ સ્પષ્ટ કરે છે.)',
@@ -1593,19 +2094,29 @@
           catSilent: 'શાંત / સાંભળી રહ્યા છીએ...',
           catDeepMale: 'પુરુષ / છોકરો (85–180 Hz)',
           catFemale: 'સ્ત્રી / છોકરી (165–255 Hz)',
-          catChild: 'બાળકનો ઊંચો અવાજ (255–450+ Hz)',
+          catChild: 'બાળકનો અવાજ (255–450+ Hz)',
           catSubBass: 'ખૂબ જાડો / ભારે અવાજ',
           canvasWavelength: 'તરંગલંબાઈ (નજીક = પાતળો, દૂર = જાડો)',
           canvasAmplitude: 'કંપવિસ્તાર (ઊંચો = મોટો અવાજ)',
           diagTitleIframe: 'પ્રીવ્યૂ વિન્ડોમાં માઈક્રોફોન બ્લોક છે',
-          diagReasonIframe: 'સુરક્ષાના કારણોસર બ્રાઉઝર પ્રીવ્યૂ વિન્ડો (iframe) ની અંદર માઈક્રોફોનની પરવાનગી આપતું નથી.',
-          diagStep1: 'આ HTML ફાઈલને તમારા કમ્પ્યુટરમાં સેવ/ડાઉનલોડ કરો અને તેને સીધી Chrome અથવા Edge માં ખોલો.',
-          diagStep2: 'અથવા ઉપર આપેલા "અવાજની ક્લિપ અપલોડ કરો" બટનનો ઉપયોગ કરો (માઈક પરવાનગી વગર ચાલશે), અથવા નીચેના "ડેમો" બટન અજમાવો.',
-          diagTitleFile: 'લોકલ ફાઈલમાં માઈક્રોફોન બ્લોક છે',
-          diagReasonFile: 'કેટલાક બ્રાઉઝર file:// પર માઈક્રોફોન રોકે છે અથવા પરવાનગી નકારવામાં આવી છે.',
-          diagTitleDenied: 'માઈક્રોફોનની પરવાનગી મળી નથી',
-          diagReasonDenied: 'બ્રાઉઝરના એડ્રેસ બારમાં લોક/માઈક આઈકોન પર ક્લિક કરીને "Allow" પસંદ કરો.',
-          needSourceMsg: 'કૃપા કરીને પહેલા માઈક્રોફોન ચાલુ કરો અથવા ઓડિયો ક્લિપ ચલાવો (અથવા ડેમો બટન દબાવો!).'
+          diagReasonIframe: 'સુરક્ષાના કારણોસર બ્રાઉઝર પ્રીવ્યૂ વિન્ડો (iframe) માં માઈક્રોફોન રોકે છે.',
+          diagStep1: 'આ પેજને સીધું HTTPS (જેમ કે GitHub Pages) અથવા localhost પર Chrome માં ખોલો.',
+          diagStep2: 'અથવા ઉપર આપેલા "અવાજની ક્લિપ અપલોડ કરો" કે નીચેના "ડેમો" બટનનો ઉપયોગ કરો.',
+          diagTitleDenied: 'માઈક્રોફોનની પરવાનગી બ્લોક છે',
+          diagReasonDenied: 'Chrome ના એડ્રેસ બારમાં લોક/સેટિંગ્સ આઈકોન પર ટચ કરી Microphone ને "Allow" કરો અને પેજ રિફ્રેશ કરો.',
+          needSourceMsg: 'કૃપા કરીને પહેલા "માઈક્રોફોન ચાલુ કરો" અથવા ઓડિયો ક્લિપ ચલાવો (અથવા ડેમો બટન દબાવો!).',
+          modalTitle: '🔍 તરંગ ઝૂમ અને ઝિગઝેગ નિરીક્ષક',
+          modalTabGirl: '👧 છોકરીનો અવાજ',
+          modalTabBoy: '👦 છોકરાનો અવાજ',
+          modalTabBoth: '⚖️ બંનેની સરખામણી',
+          modalGestureHint: 'ખસેડવા ડ્રેગ કરો • ઝૂમ કરવા પિંચ કરો',
+          modalTimeZoom: 'ટાઈમ વિન્ડો (ઝૂમ)',
+          modalHeightZoom: 'ઊંચાઈ ઝૂમ (બૂસ્ટ)',
+          autoFitBtn: 'ઓટો-ફિટ',
+          modalPanLabel: 'તરંગ આગળ-પાછળ કરો',
+          modalShowPeaks: 'શિખરો (Peaks) અને ગણતરી બતાવો',
+          modalZigzagMode: 'હાઈ-કોન્ટ્રાસ્ટ ઝિગઝેગ મોડ',
+          modalNoData: 'હજુ અવાજ નોંધાયો નથી. પહેલા અવાજ નોંધો અથવા ડેમો બટન દબાવો!'
         }
       };
 
@@ -1614,32 +2125,49 @@
       // =========================================================================
       const state = {
         lang: 'en',
-        mode: 'live',         // 'live' | 'voice' | 'pure' | 'reallife'
-        frequency: 140,       // Synth slider Hz (60 - 500)
-        amplitude: 70,        // Synth slider % (0 - 100)
-        vowel: 'aaa',         // 'aaa' | 'ooo' | 'eee'
-        waveType: 'sawtooth', // 'sine' | 'triangle' | 'sawtooth'
+        mode: 'live',
+        frequency: 140,
+        amplitude: 70,
+        vowel: 'aaa',
+        waveType: 'sawtooth',
         bassBoost: true,
-        realSound: 'dhol',    // 'dhol' | 'mosquito' | 'whistle'
+        realSound: 'dhol',
         showLabels: true,
+
+        // Main Canvas Zoom & Height Boost
+        mainTimeMs: 45,       // 10ms to 120ms
+        mainHeightAuto: true,
+        mainHeightMult: 3.0,  // 1x to 8x
 
         // Active playback states
         isMicActive: false,
         isClipPlaying: false,
         isSynthPlaying: false,
 
-        // Live detected pitch & volume (from Mic or Uploaded Clip)
         liveFreq: 0,
         liveVol: 0,
 
-        // Boy vs Girl captured snapshots
-        girlCapture: null,    // { hz: number, wave: Float32Array }
-        boyCapture: null,     // { hz: number, wave: Float32Array }
-        capturingTarget: null,// 'girl' | 'boy' | null
-        captureSamples: [],
-        captureWaveSnap: null,
+        // Boy vs Girl captured high-res PCM objects:
+        // { hz: number, pcm: Float32Array, sampleRate: number, autoGain: number }
+        girlCapture: null,
+        boyCapture: null,
 
-        // Visual animation smoothing
+        // 3-second continuous PCM capture state
+        capturingTarget: null,
+        captureChunks: [],
+        capturePitchSamples: [],
+
+        // Modal Zoom Inspector State
+        modalOpen: false,
+        modalView: 'both',    // 'girl' | 'boy' | 'both'
+        modalTimeMs: 50,      // 10ms to 250ms
+        modalHeightAuto: true,
+        modalHeightMult: 2.0, // 1x to 10x
+        modalPanMs: 0,
+        modalShowPeaks: true,
+        modalZigzagMode: true,
+
+        // Smooth synth animation
         visualFreq: 140,
         visualAmp: 70,
         phase: 0,
@@ -1653,7 +2181,7 @@
       };
 
       // =========================================================================
-      // Web Audio API Engine
+      // Web Audio API Engine + Continuous PCM Ring Buffer
       // =========================================================================
       let audioCtx = null;
       let compressor = null;
@@ -1661,23 +2189,27 @@
       let analyser = null;
       let timeDomainBuf = null;
 
-      // Mic nodes
+      // Continuous live PCM ring buffer (stores last ~0.3s for smooth 10-120ms live time zoom)
+      const LIVE_RING_SIZE = 16384;
+      const liveRing = new Float32Array(LIVE_RING_SIZE);
+      let liveRingWritePos = 0;
+
       let micStream = null;
       let micSource = null;
+      let pcmProcessor = null;
+      let silentSink = null;
 
-      // Uploaded Audio Clip nodes
       let clipAudioBuffer = null;
       let clipSource = null;
       let clipStartTime = 0;
       let clipPauseOffset = 0;
 
-      // Synth nodes
       let activeSynthNodes = [];
       let voiceEngine = null;
       let pureEngine = null;
       let realLifeTimer = null;
 
-      function ensureAudioContext() {
+      function ensureAudioContextSync() {
         if (!audioCtx) {
           const AC = window.AudioContext || window.webkitAudioContext;
           audioCtx = new AC();
@@ -1693,8 +2225,8 @@
           masterGain.gain.value = 0.9;
 
           analyser = audioCtx.createAnalyser();
-          analyser.fftSize = 2048;
-          analyser.smoothingTimeConstant = 0.8;
+          analyser.fftSize = 4096;
+          analyser.smoothingTimeConstant = 0.75;
           timeDomainBuf = new Float32Array(analyser.fftSize);
 
           compressor.connect(masterGain);
@@ -1703,6 +2235,43 @@
         }
         if (audioCtx.state === 'suspended') {
           audioCtx.resume();
+        }
+      }
+
+      function attachPcmTap(sourceNode) {
+        detachPcmTap();
+        // ScriptProcessorNode provides reliable continuous raw PCM across Chrome Mobile & Desktop
+        const bufSize = 2048;
+        pcmProcessor = audioCtx.createScriptProcessor(bufSize, 1, 1);
+        silentSink = audioCtx.createGain();
+        silentSink.gain.value = 0.00001; // Keep audio graph alive without feedback
+
+        pcmProcessor.onaudioprocess = (ev) => {
+          const input = ev.inputBuffer.getChannelData(0);
+          // Write to live ring buffer
+          for (let i = 0; i < input.length; i++) {
+            liveRing[liveRingWritePos] = input[i];
+            liveRingWritePos = (liveRingWritePos + 1) % LIVE_RING_SIZE;
+          }
+          // If 3-second capture is active, store raw PCM chunk
+          if (state.capturingTarget) {
+            state.captureChunks.push(new Float32Array(input));
+          }
+        };
+
+        sourceNode.connect(pcmProcessor);
+        pcmProcessor.connect(silentSink);
+        silentSink.connect(audioCtx.destination);
+      }
+
+      function detachPcmTap() {
+        if (pcmProcessor) {
+          try { pcmProcessor.onaudioprocess = null; pcmProcessor.disconnect(); } catch (_) {}
+          pcmProcessor = null;
+        }
+        if (silentSink) {
+          try { silentSink.disconnect(); } catch (_) {}
+          silentSink = null;
         }
       }
 
@@ -1722,6 +2291,7 @@
       }
 
       function stopMicrophone() {
+        detachPcmTap();
         if (micStream) {
           micStream.getTracks().forEach((t) => t.stop());
           micStream = null;
@@ -1739,6 +2309,7 @@
       }
 
       function stopClip(resetOffset = true) {
+        detachPcmTap();
         if (clipSource) {
           try {
             clipSource.onended = null;
@@ -1798,11 +2369,14 @@
         stopSynth();
       }
 
-      // --- Microphone Start + Smart Diagnostics ---
+      // --- Rock-Solid Chrome Mobile Microphone Start ---
       async function startMicrophone() {
         hideDiagnostic();
         stopClip(false);
         stopSynth();
+
+        // Synchronously create & resume AudioContext inside user gesture
+        ensureAudioContextSync();
 
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           showDiagnostic('iframe');
@@ -1810,22 +2384,26 @@
         }
 
         try {
-          ensureAudioContext();
-          micStream = await navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false }
-          });
+          try {
+            micStream = await navigator.mediaDevices.getUserMedia({
+              audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+            });
+          } catch (constraintErr) {
+            // Fallback for mobile browsers that reject raw constraints
+            micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          }
+
+          if (audioCtx.state === 'suspended') await audioCtx.resume();
           micSource = audioCtx.createMediaStreamSource(micStream);
-          // Connect ONLY to analyser (never destination, prevents feedback)
           micSource.connect(analyser);
+          attachPcmTap(micSource);
+
           state.isMicActive = true;
           updateAllActionButtons();
         } catch (err) {
           console.warn('Mic access error:', err);
           const inIframe = window.self !== window.top;
-          const isFile = window.location.protocol === 'file:';
-          if (inIframe) showDiagnostic('iframe');
-          else if (isFile) showDiagnostic('file');
-          else showDiagnostic('denied');
+          showDiagnostic(inIframe ? 'iframe' : 'denied');
           state.isMicActive = false;
           updateAllActionButtons();
         }
@@ -1836,14 +2414,14 @@
         if (!clipAudioBuffer) return;
         stopMicrophone();
         stopSynth();
-        ensureAudioContext();
+        ensureAudioContextSync();
 
         if (state.isClipPlaying) return;
 
         clipSource = audioCtx.createBufferSource();
         clipSource.buffer = clipAudioBuffer;
         clipSource.connect(analyser);
-        // analyser is already connected to audioCtx.destination
+        attachPcmTap(clipSource);
 
         const offset = clipPauseOffset % clipAudioBuffer.duration;
         clipStartTime = audioCtx.currentTime - offset;
@@ -1853,6 +2431,7 @@
 
         clipSource.onended = () => {
           if (state.isClipPlaying) {
+            detachPcmTap();
             state.isClipPlaying = false;
             clipPauseOffset = 0;
             state.liveFreq = 0;
@@ -1873,7 +2452,7 @@
         stopMicrophone();
         stopClip(true);
         stopSynth();
-        ensureAudioContext();
+        ensureAudioContextSync();
 
         const now = audioCtx.currentTime;
         const outGain = audioCtx.createGain();
@@ -1893,7 +2472,6 @@
         osc1.connect(oscMix);
         osc2.connect(oscMix);
 
-        // Gentle vibrato
         const lfo = audioCtx.createOscillator();
         const lfoGain = audioCtx.createGain();
         lfo.type = 'sine';
@@ -1903,7 +2481,6 @@
         lfoGain.connect(osc1.frequency);
         lfoGain.connect(osc2.frequency);
 
-        // 3 Parallel Bandpass Formants
         const formants = [];
         const scale = getVocalTractScale(state.frequency);
         const preset = VOWEL_FORMANTS[state.vowel];
@@ -1922,7 +2499,6 @@
           formants.push({ filter: bp, gain: fg });
         }
 
-        // Low-end fundamental warmth
         const bodyFilter = audioCtx.createBiquadFilter();
         bodyFilter.type = 'lowpass';
         bodyFilter.frequency.setValueAtTime(Math.max(state.frequency * 2.2, 220), now);
@@ -1936,8 +2512,7 @@
         osc2.start(now);
         lfo.start(now);
 
-        const targetGain = getLoudnessCompensatedGain(state.frequency, state.amplitude, 'voice');
-        outGain.gain.linearRampToValueAtTime(targetGain, now + 0.04);
+        outGain.gain.linearRampToValueAtTime(getLoudnessCompensatedGain(state.frequency, state.amplitude, 'voice'), now + 0.04);
 
         voiceEngine = { osc1, osc2, lfoGain, formants, bodyFilter, outGain };
         activeSynthNodes = [osc1, osc2, lfo, lfoGain, oscMix, bodyFilter, bodyGain, outGain, ...formants.flatMap(f => [f.filter, f.gain])];
@@ -1950,7 +2525,7 @@
         stopMicrophone();
         stopClip(true);
         stopSynth();
-        ensureAudioContext();
+        ensureAudioContextSync();
 
         const now = audioCtx.currentTime;
         const outGain = audioCtx.createGain();
@@ -1962,7 +2537,6 @@
         mainOsc.frequency.setValueAtTime(state.frequency, now);
         mainOsc.connect(outGain);
 
-        // Harmonic Bass Boost for small speakers at low Hz
         const h2Osc = audioCtx.createOscillator();
         const h3Osc = audioCtx.createOscillator();
         h2Osc.type = 'sine';
@@ -1985,8 +2559,7 @@
         h2Osc.start(now);
         h3Osc.start(now);
 
-        const targetGain = getLoudnessCompensatedGain(state.frequency, state.amplitude, 'pure');
-        outGain.gain.linearRampToValueAtTime(targetGain, now + 0.035);
+        outGain.gain.linearRampToValueAtTime(getLoudnessCompensatedGain(state.frequency, state.amplitude, 'pure'), now + 0.035);
 
         pureEngine = { mainOsc, h2Osc, h3Osc, h2Gain, h3Gain, outGain };
         activeSynthNodes = [mainOsc, h2Osc, h3Osc, h2Gain, h3Gain, outGain];
@@ -2026,7 +2599,7 @@
         }
       }
 
-      // --- TAB 4: Real-Life Sounds (Dhol, Mosquito, Whistle) ---
+      // --- TAB 4: Real-Life Sounds ---
       function triggerDhol() {
         if (!audioCtx || !state.isSynthPlaying || state.mode !== 'reallife') return;
         const now = audioCtx.currentTime;
@@ -2083,7 +2656,6 @@
 
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(600, now);
-
         lfo.type = 'sine';
         lfo.frequency.setValueAtTime(7, now);
         lfoGain.gain.setValueAtTime(18, now);
@@ -2106,7 +2678,7 @@
         stopMicrophone();
         stopClip(true);
         stopSynth();
-        ensureAudioContext();
+        ensureAudioContextSync();
 
         state.isSynthPlaying = true;
         updateAllActionButtons();
@@ -2124,20 +2696,19 @@
       }
 
       // =========================================================================
-      // Autocorrelation Pitch Detection (65 Hz - 600 Hz) with RMS Noise Gate
+      // Autocorrelation Pitch Detection (65 Hz - 600 Hz)
       // =========================================================================
       function detectPitchAutocorrelation(buf, sampleRate) {
         const SIZE = buf.length;
         let rms = 0;
         for (let i = 0; i < SIZE; i++) rms += buf[i] * buf[i];
         rms = Math.sqrt(rms / SIZE);
-        const volPercent = Math.min(100, Math.round(rms * 380));
+        const volPercent = Math.min(100, Math.round(rms * 420));
 
-        // Noise gate so room hum doesn't cause wild jumps
-        if (rms < 0.018) return { freq: 0, vol: volPercent };
+        if (rms < 0.012) return { freq: 0, vol: volPercent };
 
         let r1 = 0, r2 = SIZE - 1;
-        const thres = 0.2;
+        const thres = 0.15;
         for (let i = 0; i < SIZE / 2; i++) {
           if (Math.abs(buf[i]) < thres) { r1 = i; break; }
         }
@@ -2179,59 +2750,364 @@
       }
 
       // =========================================================================
-      // Boy vs Girl 3-Second Capture & Mini-Canvas Rendering
+      // Full PCM Capture, Auto-Normalization & Realistic Multi-Harmonic Demo Buffers
       // =========================================================================
-      function drawMiniCanvas(canvasEl, waveData, strokeColor) {
+      function generateDemoPcm(hz, durationMs = 300, sampleRate = 44100) {
+        const len = Math.floor((durationMs / 1000) * sampleRate);
+        const pcm = new Float32Array(len);
+        for (let i = 0; i < len; i++) {
+          const t = i / sampleRate;
+          const w = 2 * Math.PI * hz * t;
+          // Realistic vocal harmonic blend so zigzag peaks & ridges look authentic
+          const val =
+            0.55 * Math.sin(w) +
+            0.28 * Math.sin(2 * w + 0.45) +
+            0.18 * Math.sin(3 * w + 1.1) +
+            0.10 * Math.sin(4 * w + 0.2) +
+            0.06 * Math.sin(5 * w);
+          pcm[i] = val * 0.72;
+        }
+        return { hz, pcm, sampleRate, autoGain: 1.05 };
+      }
+
+      function extractLoudestSegment(chunks, sampleRate, segmentMs = 300) {
+        let totalLen = 0;
+        for (const ch of chunks) totalLen += ch.length;
+        const full = new Float32Array(totalLen);
+        let offset = 0;
+        for (const ch of chunks) {
+          full.set(ch, offset);
+          offset += ch.length;
+        }
+
+        const segLen = Math.min(totalLen, Math.floor((segmentMs / 1000) * sampleRate));
+        if (segLen < 256) return null;
+
+        // Slide window in 25ms steps to locate the loudest voiced 300ms segment
+        const step = Math.max(256, Math.floor(0.025 * sampleRate));
+        let bestStart = 0;
+        let bestEnergy = -1;
+
+        for (let s = 0; s <= totalLen - segLen; s += step) {
+          let sumSq = 0;
+          for (let i = 0; i < segLen; i += 4) {
+            const v = full[s + i];
+            sumSq += v * v;
+          }
+          if (sumSq > bestEnergy) {
+            bestEnergy = sumSq;
+            bestStart = s;
+          }
+        }
+
+        const segment = full.slice(bestStart, bestStart + segLen);
+
+        // Compute auto-normalized gain so soft mobile mic voices fill ~80% height clearly
+        let peak = 0;
+        for (let i = 0; i < segment.length; i++) {
+          const a = Math.abs(segment[i]);
+          if (a > peak) peak = a;
+        }
+        const autoGain = peak > 0.002 ? Math.min(25, 0.82 / peak) : 1.0;
+
+        // Compute median pitch across 40ms frames inside the loudest segment
+        const frameLen = Math.min(2048, segment.length);
+        const pitches = [];
+        for (let s = 0; s + frameLen <= segment.length; s += Math.floor(frameLen / 2)) {
+          const res = detectPitchAutocorrelation(segment.subarray(s, s + frameLen), sampleRate);
+          if (res.freq > 0) pitches.push(res.freq);
+        }
+
+        return { pcm: segment, sampleRate, autoGain, pitches };
+      }
+
+      // Draw a crisp 50ms auto-normalized zigzag window on Girl/Boy mini cards
+      function drawMiniCanvas(canvasEl, captureObj, strokeColor) {
         const rect = canvasEl.parentElement.getBoundingClientRect();
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const w = rect.width || 300;
-        const h = rect.height || 105;
+        const h = rect.height || 112;
         canvasEl.width = Math.round(w * dpr);
         canvasEl.height = Math.round(h * dpr);
         const mctx = canvasEl.getContext('2d');
         mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         mctx.clearRect(0, 0, w, h);
 
-        // Center zero line
         const midY = h / 2;
-        mctx.strokeStyle = '#cbd5e1';
+        // Subtle 10ms vertical grid lines (50ms total -> 5 columns)
+        mctx.strokeStyle = '#f1f5f9';
         mctx.lineWidth = 1;
+        mctx.beginPath();
+        for (let i = 1; i < 5; i++) {
+          const gx = (w * i) / 5;
+          mctx.moveTo(gx, 0); mctx.lineTo(gx, h);
+        }
+        mctx.stroke();
+
+        // Center zero line
+        mctx.strokeStyle = '#cbd5e1';
         mctx.setLineDash([4, 4]);
         mctx.beginPath();
-        mctx.moveTo(0, midY);
-        mctx.lineTo(w, midY);
+        mctx.moveTo(0, midY); mctx.lineTo(w, midY);
         mctx.stroke();
         mctx.setLineDash([]);
 
-        if (!waveData || waveData.length === 0) return;
+        if (!captureObj || !captureObj.pcm || captureObj.pcm.length === 0) return;
 
+        const pcm = captureObj.pcm;
+        const sr = captureObj.sampleRate || 44100;
+        const gain = captureObj.autoGain || 1.0;
+        const windowSamples = Math.min(pcm.length, Math.floor(0.05 * sr)); // 50 ms window
+
+        // Find rising zero-crossing near start for clean alignment
+        let start = 0;
+        for (let i = 1; i < Math.min(pcm.length - windowSamples, 600); i++) {
+          if (pcm[i - 1] < 0 && pcm[i] >= 0) { start = i; break; }
+        }
+
+        const maxAmp = (h / 2) - 8;
+        const numPoints = Math.min(Math.floor(w * 2), windowSamples);
         mctx.beginPath();
-        const maxAmp = (h / 2) - 10;
-        for (let i = 0; i < waveData.length; i++) {
-          const x = (i / (waveData.length - 1)) * w;
-          const v = Math.max(-1, Math.min(1, waveData[i]));
+        for (let i = 0; i < numPoints; i++) {
+          const idx = start + Math.floor((i / (numPoints - 1)) * (windowSamples - 1));
+          const x = (i / (numPoints - 1)) * w;
+          const v = Math.max(-1, Math.min(1, pcm[idx] * gain));
           const y = midY - v * maxAmp;
           if (i === 0) mctx.moveTo(x, y);
           else mctx.lineTo(x, y);
         }
         mctx.strokeStyle = strokeColor;
-        mctx.lineWidth = 2.6;
-        mctx.lineJoin = 'round';
+        mctx.lineWidth = 2.4;
+        mctx.lineJoin = 'miter';
         mctx.stroke();
       }
 
-      function generateDemoWave(hz) {
-        const len = 360;
-        const arr = new Float32Array(len);
-        // Same time window (~25 ms) so higher Hz visibly shows more packed waves!
-        const cycles = hz * 0.025;
-        for (let i = 0; i < len; i++) {
-          const phase = (i / len) * cycles * Math.PI * 2;
-          arr[i] = 0.7 * Math.sin(phase) + 0.22 * Math.sin(2 * phase + 0.3);
+      // =========================================================================
+      // Peak Counting & Full-Screen Wave Zoom & Zigzag Inspector Modal
+      // =========================================================================
+      function countAndFindPeaks(pcm, startIdx, count, sampleRate, hzHint, gain) {
+        const peaks = [];
+        // Minimum spacing between fundamental zigzag peaks (~65% of expected period, or 1.4ms floor)
+        const minDist = hzHint > 0
+          ? Math.max(Math.floor(sampleRate / (hzHint * 1.45)), Math.floor(sampleRate * 0.0014))
+          : Math.floor(sampleRate * 0.0025);
+
+        let lastPeak = -minDist;
+        const threshold = 0.22; // normalized amplitude threshold
+
+        for (let i = 2; i < count - 2; i++) {
+          const v = pcm[startIdx + i] * gain;
+          if (v > threshold &&
+              v >= pcm[startIdx + i - 1] * gain &&
+              v >= pcm[startIdx + i + 1] * gain &&
+              v > pcm[startIdx + i - 2] * gain &&
+              v >= pcm[startIdx + i + 2] * gain) {
+            if (i - lastPeak >= minDist) {
+              peaks.push({ offset: i, val: Math.min(1, v) });
+              lastPeak = i;
+            } else if (peaks.length > 0 && v > peaks[peaks.length - 1].val) {
+              peaks[peaks.length - 1] = { offset: i, val: Math.min(1, v) };
+              lastPeak = i;
+            }
+          }
         }
-        return arr;
+        return peaks;
       }
 
+      function renderModalWaveform() {
+        if (!state.modalOpen) return;
+        const mCanvas = document.getElementById('modalZoomCanvas');
+        const rect = mCanvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = rect.width || 340;
+        const h = rect.height || 280;
+        mCanvas.width = Math.round(w * dpr);
+        mCanvas.height = Math.round(h * dpr);
+        const mctx = mCanvas.getContext('2d');
+        mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        mctx.clearRect(0, 0, w, h);
+
+        const d = I18N[state.lang];
+        const view = state.modalView;
+        const windowMs = state.modalTimeMs;
+        const panMs = state.modalPanMs;
+
+        // Update control readouts
+        document.getElementById('modalTimeVal').textContent = `${windowMs} ms`;
+        document.getElementById('modalHeightVal').textContent = state.modalHeightAuto ? d.autoFitBtn : `${state.modalHeightMult.toFixed(1)}×`;
+        document.getElementById('modalPanVal').textContent = `${panMs} ms`;
+
+        const showGirl = (view === 'girl' || view === 'both') && state.girlCapture;
+        const showBoy = (view === 'boy' || view === 'both') && state.boyCapture;
+
+        if (!showGirl && !showBoy) {
+          document.getElementById('modalPeakBanner').textContent = d.modalNoData;
+          mctx.fillStyle = '#64748b';
+          mctx.font = '700 14px system-ui, sans-serif';
+          mctx.textAlign = 'center';
+          mctx.textBaseline = 'middle';
+          mctx.fillText(d.modalNoData, w / 2, h / 2);
+          return;
+        }
+
+        // Draw millisecond vertical grid
+        const numDivs = 5;
+        mctx.strokeStyle = state.modalZigzagMode ? '#e2e8f0' : '#f1f5f9';
+        mctx.lineWidth = 1;
+        mctx.beginPath();
+        for (let i = 1; i < numDivs; i++) {
+          const x = (w * i) / numDivs;
+          mctx.moveTo(x, 0); mctx.lineTo(x, h);
+        }
+        mctx.stroke();
+
+        // Time axis labels along bottom
+        mctx.fillStyle = '#64748b';
+        mctx.font = '700 10px system-ui, sans-serif';
+        mctx.textAlign = 'center';
+        for (let i = 0; i <= numDivs; i++) {
+          const x = i === 0 ? 18 : (i === numDivs ? w - 22 : (w * i) / numDivs);
+          const msVal = Math.round(panMs + (windowMs * i) / numDivs);
+          mctx.fillText(`${msVal}ms`, x, h - 6);
+        }
+
+        const drawTrack = (captureObj, topY, trackH, color, labelText) => {
+          const midY = topY + trackH / 2;
+          const maxAmp = (trackH / 2) - 16;
+
+          // Center line
+          mctx.strokeStyle = '#cbd5e1';
+          mctx.lineWidth = 1;
+          mctx.setLineDash([4, 4]);
+          mctx.beginPath();
+          mctx.moveTo(0, midY); mctx.lineTo(w, midY);
+          mctx.stroke();
+          mctx.setLineDash([]);
+
+          // Track label pill
+          mctx.fillStyle = color;
+          mctx.font = '800 12px system-ui, "Noto Sans Gujarati", sans-serif';
+          mctx.textAlign = 'left';
+          mctx.fillText(labelText, 8, topY + 15);
+
+          const pcm = captureObj.pcm;
+          const sr = captureObj.sampleRate || 44100;
+          const startSample = Math.min(Math.max(0, Math.floor((panMs / 1000) * sr)), Math.max(0, pcm.length - 64));
+          const sampleCount = Math.min(pcm.length - startSample, Math.floor((windowMs / 1000) * sr));
+          if (sampleCount < 10) return 0;
+
+          const gain = state.modalHeightAuto ? captureObj.autoGain : captureObj.autoGain * (state.modalHeightMult / 1.5);
+
+          // Draw waveform
+          const plotPoints = Math.min(Math.floor(w * 2), sampleCount);
+          mctx.beginPath();
+          for (let i = 0; i < plotPoints; i++) {
+            const idx = startSample + Math.floor((i / (plotPoints - 1)) * (sampleCount - 1));
+            const x = (i / (plotPoints - 1)) * w;
+            let v = pcm[idx] * gain;
+            if (state.modalZigzagMode) {
+              // Subtle peak sharpening for crisp classroom zigzag visibility
+              v = Math.sign(v) * Math.pow(Math.min(1, Math.abs(v)), 0.85);
+            }
+            v = Math.max(-1, Math.min(1, v));
+            const y = midY - v * maxAmp;
+            if (i === 0) mctx.moveTo(x, y);
+            else mctx.lineTo(x, y);
+          }
+          mctx.strokeStyle = color;
+          mctx.lineWidth = state.modalZigzagMode ? 2.8 : 2.2;
+          mctx.lineJoin = state.modalZigzagMode ? 'miter' : 'round';
+          mctx.stroke();
+
+          // Peak detection & dots
+          const peaks = countAndFindPeaks(pcm, startSample, sampleCount, sr, captureObj.hz, gain);
+          if (state.modalShowPeaks) {
+            for (const p of peaks) {
+              const px = (p.offset / (sampleCount - 1)) * w;
+              let pv = p.val;
+              if (state.modalZigzagMode) pv = Math.pow(Math.min(1, pv), 0.85);
+              const py = midY - Math.min(1, pv) * maxAmp;
+
+              if (state.modalZigzagMode) {
+                mctx.strokeStyle = 'rgba(15, 23, 42, 0.14)';
+                mctx.lineWidth = 1;
+                mctx.beginPath();
+                mctx.moveTo(px, midY); mctx.lineTo(px, py);
+                mctx.stroke();
+              }
+
+              mctx.fillStyle = '#ffffff';
+              mctx.beginPath();
+              mctx.arc(px, py, 4.5, 0, Math.PI * 2);
+              mctx.fill();
+              mctx.strokeStyle = color;
+              mctx.lineWidth = 2.2;
+              mctx.stroke();
+            }
+          }
+          return peaks.length;
+        };
+
+        let girlPeaks = 0;
+        let boyPeaks = 0;
+
+        if (view === 'both' && showGirl && showBoy) {
+          const halfH = (h - 20) / 2;
+          girlPeaks = drawTrack(state.girlCapture, 4, halfH, '#db2777', `👧 Girl (${state.girlCapture.hz} Hz)`);
+          // Divider
+          mctx.strokeStyle = '#94a3b8';
+          mctx.lineWidth = 1.5;
+          mctx.beginPath();
+          mctx.moveTo(0, halfH + 4); mctx.lineTo(w, halfH + 4);
+          mctx.stroke();
+          boyPeaks = drawTrack(state.boyCapture, halfH + 6, halfH, '#2563eb', `👦 Boy (${state.boyCapture.hz} Hz)`);
+        } else if (showGirl) {
+          girlPeaks = drawTrack(state.girlCapture, 4, h - 22, '#db2777', `👧 Girl (${state.girlCapture.hz} Hz)`);
+        } else if (showBoy) {
+          boyPeaks = drawTrack(state.boyCapture, 4, h - 22, '#2563eb', `👦 Boy (${state.boyCapture.hz} Hz)`);
+        }
+
+        // Update Peak Count Banner
+        const banner = document.getElementById('modalPeakBanner');
+        if (state.lang === 'gu') {
+          if (view === 'both' && showGirl && showBoy) {
+            banner.textContent = `${windowMs} ms માં: છોકરી = ${girlPeaks} ઝિગઝેગ શિખરો | છોકરો = ${boyPeaks} ઝિગઝેગ શિખરો`;
+          } else if (showGirl) {
+            banner.textContent = `${windowMs} ms વિન્ડોમાં: છોકરીના અવાજમાં ${girlPeaks} ઝિગઝેગ શિખરો (${state.girlCapture.hz} Hz)`;
+          } else {
+            banner.textContent = `${windowMs} ms વિન્ડોમાં: છોકરાના અવાજમાં ${boyPeaks} ઝિગઝેગ શિખરો (${state.boyCapture.hz} Hz)`;
+          }
+        } else {
+          if (view === 'both' && showGirl && showBoy) {
+            banner.textContent = `In ${windowMs} ms window: Girl = ${girlPeaks} zigzag peaks | Boy = ${boyPeaks} zigzag peaks`;
+          } else if (showGirl) {
+            banner.textContent = `In ${windowMs} ms window: Girl = ${girlPeaks} zigzag peaks (${state.girlCapture.hz} Hz)`;
+          } else {
+            banner.textContent = `In ${windowMs} ms window: Boy = ${boyPeaks} zigzag peaks (${state.boyCapture.hz} Hz)`;
+          }
+        }
+      }
+
+      function openZoomModal(initialView) {
+        state.modalView = initialView;
+        state.modalOpen = true;
+        state.modalPanMs = 0;
+        document.getElementById('modalPanSlider').value = '0';
+        document.querySelectorAll('.modal-tab-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.mview === initialView);
+        });
+        document.getElementById('zoomModal').classList.add('open');
+        setTimeout(renderModalWaveform, 20);
+      }
+
+      function closeZoomModal() {
+        state.modalOpen = false;
+        document.getElementById('zoomModal').classList.remove('open');
+      }
+
+      // =========================================================================
+      // Boy vs Girl Capture Flow
+      // =========================================================================
       function updateComparisonBanner() {
         const banner = document.getElementById('comparisonBanner');
         const titleEl = document.getElementById('comparisonBannerTitle');
@@ -2249,21 +3125,55 @@
         if (state.lang === 'gu') {
           if (gHz >= bHz) {
             titleEl.textContent = `છોકરીનો અવાજ (${gHz} Hz) છોકરાના અવાજ (${bHz} Hz) કરતાં ${diff} Hz વધારે છે!`;
-            subEl.textContent = `છોકરીના અવાજમાં તરંગો નજીક અને વધુ છે (પાતળો/તીણો અવાજ), જ્યારે છોકરાના અવાજમાં તરંગો દૂર-દૂર છે (જાડો/ભારે અવાજ).`;
+            subEl.textContent = `છોકરીના અવાજમાં ઝિગઝેગ તરંગો નજીક અને વધુ છે (પાતળો/તીણો અવાજ), જ્યારે છોકરાના અવાજમાં તરંગો દૂર-દૂર છે (જાડો/ભારે અવાજ).`;
           } else {
             titleEl.textContent = `છોકરાનો અવાજ (${bHz} Hz) છોકરીના અવાજ (${gHz} Hz) કરતાં ${diff} Hz વધારે છે!`;
-            subEl.textContent = `વધુ Hz એટલે તરંગો નજીક (પાતળો અવાજ) અને ઓછા Hz એટલે તરંગો દૂર (જાડો અવાજ).`;
+            subEl.textContent = `વધુ Hz એટલે ઝિગઝેગ તરંગો નજીક (પાતળો અવાજ) અને ઓછા Hz એટલે તરંગો દૂર (જાડો અવાજ).`;
           }
         } else {
           if (gHz >= bHz) {
             titleEl.textContent = `Girl's voice (${gHz} Hz) is ${diff} Hz higher than Boy's voice (${bHz} Hz)!`;
-            subEl.textContent = `Tighter, more waves per second = Higher / Thinner pitch (પાતળો/તીણો અવાજ) vs Boy's wider waves = Deeper / Heavier pitch (જાડો/ભારે અવાજ).`;
+            subEl.textContent = `Tighter, more zigzag waves per second = Higher / Thinner pitch (પાતળો અવાજ) vs Boy's wider waves = Deeper / Heavier pitch (જાડો અવાજ).`;
           } else {
             titleEl.textContent = `Boy's voice (${bHz} Hz) is ${diff} Hz higher than Girl's voice (${gHz} Hz)!`;
-            subEl.textContent = `Higher Hz means tighter waves (thinner pitch) and lower Hz means wider waves (deeper pitch).`;
+            subEl.textContent = `Higher Hz means tighter zigzag waves (thinner pitch) and lower Hz means wider waves (deeper pitch).`;
           }
         }
         banner.classList.add('visible');
+      }
+
+      function applyCaptureResult(target, captureObj) {
+        if (target === 'girl') {
+          state.girlCapture = captureObj;
+          document.getElementById('girlHzBadge').textContent = `${captureObj.hz} Hz`;
+          document.getElementById('girlPlaceholder').style.display = 'none';
+          document.getElementById('girlTapBadge').classList.add('visible');
+          drawMiniCanvas(document.getElementById('girlMiniCanvas'), captureObj, '#db2777');
+        } else {
+          state.boyCapture = captureObj;
+          document.getElementById('boyHzBadge').textContent = `${captureObj.hz} Hz`;
+          document.getElementById('boyPlaceholder').style.display = 'none';
+          document.getElementById('boyTapBadge').classList.add('visible');
+          drawMiniCanvas(document.getElementById('boyMiniCanvas'), captureObj, '#2563eb');
+        }
+        updateComparisonBanner();
+      }
+
+      function clearCapture(target) {
+        if (target === 'girl') {
+          state.girlCapture = null;
+          document.getElementById('girlHzBadge').textContent = '-- Hz';
+          document.getElementById('girlPlaceholder').style.display = 'flex';
+          document.getElementById('girlTapBadge').classList.remove('visible');
+          drawMiniCanvas(document.getElementById('girlMiniCanvas'), null, '#db2777');
+        } else {
+          state.boyCapture = null;
+          document.getElementById('boyHzBadge').textContent = '-- Hz';
+          document.getElementById('boyPlaceholder').style.display = 'flex';
+          document.getElementById('boyTapBadge').classList.remove('visible');
+          drawMiniCanvas(document.getElementById('boyMiniCanvas'), null, '#2563eb');
+        }
+        updateComparisonBanner();
       }
 
       function startCapture(target) {
@@ -2274,8 +3184,8 @@
         if (state.capturingTarget) return;
 
         state.capturingTarget = target;
-        state.captureSamples = [];
-        state.captureWaveSnap = null;
+        state.captureChunks = [];
+        state.capturePitchSamples = [];
 
         const btn = target === 'girl' ? captureGirlBtn : captureBoyBtn;
         btn.disabled = true;
@@ -2298,44 +3208,26 @@
         btn.disabled = false;
         btn.textContent = target === 'girl' ? I18N[state.lang].captureGirlBtn : I18N[state.lang].captureBoyBtn;
 
-        const samples = state.captureSamples.slice().sort((a, b) => a - b);
-        const medianHz = samples.length > 0 ? samples[Math.floor(samples.length / 2)] : 0;
+        const sr = audioCtx ? audioCtx.sampleRate : 44100;
+        const extracted = extractLoudestSegment(state.captureChunks, sr, 300);
+        const allPitches = (extracted && extracted.pitches.length > 0 ? extracted.pitches : state.capturePitchSamples)
+          .slice().sort((a, b) => a - b);
+        const medianHz = allPitches.length > 0 ? allPitches[Math.floor(allPitches.length / 2)] : 0;
 
-        if (medianHz > 0) {
-          const waveSnap = state.captureWaveSnap || generateDemoWave(medianHz);
-          applyCaptureResult(target, medianHz, waveSnap);
+        if (extracted && medianHz > 0) {
+          applyCaptureResult(target, {
+            hz: medianHz,
+            pcm: extracted.pcm,
+            sampleRate: sr,
+            autoGain: extracted.autoGain
+          });
+        } else if (medianHz > 0) {
+          applyCaptureResult(target, generateDemoPcm(medianHz));
         }
+
         state.capturingTarget = null;
-      }
-
-      function applyCaptureResult(target, hz, waveData) {
-        if (target === 'girl') {
-          state.girlCapture = { hz, wave: waveData };
-          document.getElementById('girlHzBadge').textContent = `${hz} Hz`;
-          document.getElementById('girlPlaceholder').style.display = 'none';
-          drawMiniCanvas(document.getElementById('girlMiniCanvas'), waveData, '#db2777');
-        } else {
-          state.boyCapture = { hz, wave: waveData };
-          document.getElementById('boyHzBadge').textContent = `${hz} Hz`;
-          document.getElementById('boyPlaceholder').style.display = 'none';
-          drawMiniCanvas(document.getElementById('boyMiniCanvas'), waveData, '#2563eb');
-        }
-        updateComparisonBanner();
-      }
-
-      function clearCapture(target) {
-        if (target === 'girl') {
-          state.girlCapture = null;
-          document.getElementById('girlHzBadge').textContent = '-- Hz';
-          document.getElementById('girlPlaceholder').style.display = 'flex';
-          drawMiniCanvas(document.getElementById('girlMiniCanvas'), null, '#db2777');
-        } else {
-          state.boyCapture = null;
-          document.getElementById('boyHzBadge').textContent = '-- Hz';
-          document.getElementById('boyPlaceholder').style.display = 'flex';
-          drawMiniCanvas(document.getElementById('boyMiniCanvas'), null, '#2563eb');
-        }
-        updateComparisonBanner();
+        state.captureChunks = [];
+        state.capturePitchSamples = [];
       }
 
       // =========================================================================
@@ -2360,10 +3252,13 @@
 
       const captureGirlBtn = document.getElementById('captureGirlBtn');
       const captureBoyBtn = document.getElementById('captureBoyBtn');
+      const zoomGirlBtn = document.getElementById('zoomGirlBtn');
+      const zoomBoyBtn = document.getElementById('zoomBoyBtn');
       const demoGirlBtn = document.getElementById('demoGirlBtn');
       const demoBoyBtn = document.getElementById('demoBoyBtn');
       const clearGirlBtn = document.getElementById('clearGirlBtn');
       const clearBoyBtn = document.getElementById('clearBoyBtn');
+      const compareZoomBothBtn = document.getElementById('compareZoomBothBtn');
 
       const langBtns = document.querySelectorAll('.lang-btn');
       const modeTabs = document.querySelectorAll('.mode-tab');
@@ -2378,6 +3273,12 @@
       const liveFreqMarker = document.getElementById('liveFreqMarker');
       const liveMeterText = document.getElementById('liveMeterText');
       const liveMeterFill = document.getElementById('liveMeterFill');
+
+      const mainTimeSlider = document.getElementById('mainTimeSlider');
+      const mainTimeZoomVal = document.getElementById('mainTimeZoomVal');
+      const mainHeightSlider = document.getElementById('mainHeightSlider');
+      const mainHeightZoomVal = document.getElementById('mainHeightZoomVal');
+      const mainHeightAutoBtn = document.getElementById('mainHeightAutoBtn');
 
       const freqSlider = document.getElementById('freqSlider');
       const freqReadout = document.getElementById('freqReadout');
@@ -2406,9 +3307,6 @@
           if (type === 'iframe') {
             micDiagTitle.textContent = d.diagTitleIframe;
             micDiagReason.textContent = d.diagReasonIframe;
-          } else if (type === 'file') {
-            micDiagTitle.textContent = d.diagTitleFile;
-            micDiagReason.textContent = d.diagReasonFile;
           } else {
             micDiagTitle.textContent = d.diagTitleDenied;
             micDiagReason.textContent = d.diagReasonDenied;
@@ -2434,11 +3332,17 @@
         return { label: t.catChild, cls: 'child', stroke: '#d97706' };
       }
 
+      function updateMainZoomUI() {
+        mainTimeSlider.value = String(state.mainTimeMs);
+        mainTimeZoomVal.textContent = `${state.mainTimeMs} ms`;
+        mainHeightSlider.value = String(state.mainHeightMult);
+        mainHeightAutoBtn.classList.toggle('active', state.mainHeightAuto);
+        mainHeightZoomVal.textContent = state.mainHeightAuto ? I18N[state.lang].autoBtn : `${state.mainHeightMult.toFixed(1)}×`;
+      }
+
       function updateAllActionButtons() {
         const d = I18N[state.lang];
-        const isLiveMode = state.mode === 'live';
-
-        if (isLiveMode) {
+        if (state.mode === 'live') {
           headerActionBtn.classList.toggle('is-active', state.isMicActive);
           headerActionLabel.textContent = state.isMicActive ? d.stopMic : d.startMic;
           micMainBtn.classList.toggle('is-active', state.isMicActive);
@@ -2512,9 +3416,11 @@
         });
         langBtns.forEach((b) => b.classList.toggle('active', b.dataset.lang === state.lang));
         updatePureWaveInfo();
+        updateMainZoomUI();
         updateAllActionButtons();
         updateHUD();
         updateComparisonBanner();
+        if (state.modalOpen) renderModalWaveform();
       }
 
       // =========================================================================
@@ -2553,27 +3459,80 @@
         });
       });
 
-      function handleHeaderOrMicAction() {
+      headerActionBtn.addEventListener('click', () => {
         if (state.mode === 'live') {
-          if (state.isMicActive) stopMicrophone();
-          else startMicrophone();
+          if (state.isMicActive) stopMicrophone(); else startMicrophone();
         } else if (state.mode === 'voice') {
-          if (state.isSynthPlaying) stopSynth();
-          else startHumanVoice();
+          if (state.isSynthPlaying) stopSynth(); else startHumanVoice();
         } else if (state.mode === 'pure') {
-          if (state.isSynthPlaying) stopSynth();
-          else startPureWave();
+          if (state.isSynthPlaying) stopSynth(); else startPureWave();
         } else if (state.mode === 'reallife') {
-          if (state.isSynthPlaying) stopSynth();
-          else startRealLifeSound();
+          if (state.isSynthPlaying) stopSynth(); else startRealLifeSound();
         }
-      }
+      });
 
-      headerActionBtn.addEventListener('click', handleHeaderOrMicAction);
       micMainBtn.addEventListener('click', () => {
         if (state.isMicActive) stopMicrophone();
         else startMicrophone();
       });
+
+      // Main Canvas Zoom & Height Boost Controls
+      mainTimeSlider.addEventListener('input', (e) => {
+        state.mainTimeMs = Number(e.target.value);
+        updateMainZoomUI();
+      });
+      document.getElementById('mainTimeMinus').addEventListener('click', () => {
+        state.mainTimeMs = Math.max(10, state.mainTimeMs - 10);
+        updateMainZoomUI();
+      });
+      document.getElementById('mainTimePlus').addEventListener('click', () => {
+        state.mainTimeMs = Math.min(120, state.mainTimeMs + 10);
+        updateMainZoomUI();
+      });
+      mainHeightAutoBtn.addEventListener('click', () => {
+        state.mainHeightAuto = !state.mainHeightAuto;
+        updateMainZoomUI();
+      });
+      mainHeightSlider.addEventListener('input', (e) => {
+        state.mainHeightAuto = false;
+        state.mainHeightMult = Number(e.target.value);
+        updateMainZoomUI();
+      });
+      document.getElementById('mainHeightMinus').addEventListener('click', () => {
+        state.mainHeightAuto = false;
+        state.mainHeightMult = Math.max(1, state.mainHeightMult - 0.5);
+        updateMainZoomUI();
+      });
+      document.getElementById('mainHeightPlus').addEventListener('click', () => {
+        state.mainHeightAuto = false;
+        state.mainHeightMult = Math.min(8, state.mainHeightMult + 0.5);
+        updateMainZoomUI();
+      });
+
+      // Touch Pinch-to-Zoom on Main Canvas
+      let mainPinchStartDist = 0;
+      let mainPinchStartMs = 45;
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          mainPinchStartDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          mainPinchStartMs = state.mainTimeMs;
+        }
+      }, { passive: true });
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && mainPinchStartDist > 0) {
+          e.preventDefault();
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          const ratio = mainPinchStartDist / Math.max(dist, 10);
+          state.mainTimeMs = Math.round(Math.max(10, Math.min(120, mainPinchStartMs * ratio)));
+          updateMainZoomUI();
+        }
+      }, { passive: false });
 
       // Audio File Upload Fallback
       audioFileInput.addEventListener('change', async (e) => {
@@ -2582,7 +3541,7 @@
         hideDiagnostic();
         stopMicrophone();
         stopClip(true);
-        ensureAudioContext();
+        ensureAudioContextSync();
 
         try {
           const arrayBuf = await file.arrayBuffer();
@@ -2599,13 +3558,117 @@
       clipPauseBtn.addEventListener('click', pauseClip);
       clipStopBtn.addEventListener('click', () => stopClip(true));
 
-      // Boy vs Girl Capture & Demo Buttons
+      // Boy vs Girl Capture, Demo, Clear & Zoom Modal Triggers
       captureGirlBtn.addEventListener('click', () => startCapture('girl'));
       captureBoyBtn.addEventListener('click', () => startCapture('boy'));
-      demoGirlBtn.addEventListener('click', () => applyCaptureResult('girl', 260, generateDemoWave(260)));
-      demoBoyBtn.addEventListener('click', () => applyCaptureResult('boy', 135, generateDemoWave(135)));
+      demoGirlBtn.addEventListener('click', () => applyCaptureResult('girl', generateDemoPcm(260)));
+      demoBoyBtn.addEventListener('click', () => applyCaptureResult('boy', generateDemoPcm(135)));
       clearGirlBtn.addEventListener('click', () => clearCapture('girl'));
       clearBoyBtn.addEventListener('click', () => clearCapture('boy'));
+
+      zoomGirlBtn.addEventListener('click', () => openZoomModal('girl'));
+      zoomBoyBtn.addEventListener('click', () => openZoomModal('boy'));
+      document.getElementById('girlCanvasWrap').addEventListener('click', () => {
+        if (state.girlCapture) openZoomModal('girl');
+      });
+      document.getElementById('boyCanvasWrap').addEventListener('click', () => {
+        if (state.boyCapture) openZoomModal('boy');
+      });
+      compareZoomBothBtn.addEventListener('click', () => openZoomModal('both'));
+
+      // Modal Controls
+      document.getElementById('modalCloseBtn').addEventListener('click', closeZoomModal);
+      document.getElementById('zoomModal').addEventListener('click', (e) => {
+        if (e.target.id === 'zoomModal') closeZoomModal();
+      });
+
+      document.querySelectorAll('.modal-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.modalView = btn.dataset.mview;
+          document.querySelectorAll('.modal-tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          renderModalWaveform();
+        });
+      });
+
+      document.getElementById('modalTimeSlider').addEventListener('input', (e) => {
+        state.modalTimeMs = Number(e.target.value);
+        renderModalWaveform();
+      });
+      document.getElementById('modalTimeMinus').addEventListener('click', () => {
+        state.modalTimeMs = Math.max(10, state.modalTimeMs - 10);
+        document.getElementById('modalTimeSlider').value = String(state.modalTimeMs);
+        renderModalWaveform();
+      });
+      document.getElementById('modalTimePlus').addEventListener('click', () => {
+        state.modalTimeMs = Math.min(250, state.modalTimeMs + 10);
+        document.getElementById('modalTimeSlider').value = String(state.modalTimeMs);
+        renderModalWaveform();
+      });
+
+      document.getElementById('modalHeightAuto').addEventListener('click', (e) => {
+        state.modalHeightAuto = !state.modalHeightAuto;
+        e.currentTarget.classList.toggle('active', state.modalHeightAuto);
+        renderModalWaveform();
+      });
+      document.getElementById('modalHeightSlider').addEventListener('input', (e) => {
+        state.modalHeightAuto = false;
+        document.getElementById('modalHeightAuto').classList.remove('active');
+        state.modalHeightMult = Number(e.target.value);
+        renderModalWaveform();
+      });
+      document.getElementById('modalPanSlider').addEventListener('input', (e) => {
+        state.modalPanMs = Number(e.target.value);
+        renderModalWaveform();
+      });
+      document.getElementById('modalShowPeaks').addEventListener('change', (e) => {
+        state.modalShowPeaks = e.target.checked;
+        renderModalWaveform();
+      });
+      document.getElementById('modalZigzagMode').addEventListener('change', (e) => {
+        state.modalZigzagMode = e.target.checked;
+        renderModalWaveform();
+      });
+
+      // Modal Canvas Touch Drag (Pan) & Two-Finger Pinch (Zoom)
+      const modalCanvas = document.getElementById('modalZoomCanvas');
+      let mTouchMode = null;
+      let mStartX = 0, mStartPan = 0, mPinchDist = 0, mPinchMs = 50;
+
+      modalCanvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          mTouchMode = 'pan';
+          mStartX = e.touches[0].clientX;
+          mStartPan = state.modalPanMs;
+        } else if (e.touches.length === 2) {
+          mTouchMode = 'pinch';
+          mPinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          mPinchMs = state.modalTimeMs;
+        }
+      }, { passive: true });
+
+      modalCanvas.addEventListener('touchmove', (e) => {
+        if (mTouchMode === 'pan' && e.touches.length === 1) {
+          e.preventDefault();
+          const dx = mStartX - e.touches[0].clientX;
+          const deltaMs = (dx / Math.max(modalCanvas.clientWidth, 200)) * state.modalTimeMs;
+          state.modalPanMs = Math.round(Math.max(0, Math.min(200, mStartPan + deltaMs)));
+          document.getElementById('modalPanSlider').value = String(state.modalPanMs);
+          renderModalWaveform();
+        } else if (mTouchMode === 'pinch' && e.touches.length === 2 && mPinchDist > 0) {
+          e.preventDefault();
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          const ratio = mPinchDist / Math.max(dist, 10);
+          state.modalTimeMs = Math.round(Math.max(10, Math.min(250, mPinchMs * ratio)));
+          document.getElementById('modalTimeSlider').value = String(state.modalTimeMs);
+          renderModalWaveform();
+        }
+      }, { passive: false });
 
       // Synth Sliders & Selectors
       freqSlider.addEventListener('input', (e) => {
@@ -2613,13 +3676,11 @@
         updateHUD();
         updateLiveSynthParams();
       });
-
       ampSlider.addEventListener('input', (e) => {
         state.amplitude = Number(e.target.value);
         updateHUD();
         updateLiveSynthParams();
       });
-
       presetBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
           state.frequency = Number(btn.dataset.freq);
@@ -2628,7 +3689,6 @@
           updateLiveSynthParams();
         });
       });
-
       vowelBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
           state.vowel = btn.dataset.vowel;
@@ -2636,7 +3696,6 @@
           updateLiveSynthParams();
         });
       });
-
       waveBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
           state.waveType = btn.dataset.wave;
@@ -2645,23 +3704,18 @@
           updateLiveSynthParams();
         });
       });
-
       bassBoostToggle.addEventListener('change', (e) => {
         state.bassBoost = e.target.checked;
         updateLiveSynthParams();
       });
-
       realSoundBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
           state.realSound = btn.dataset.realsound;
           realSoundBtns.forEach((b) => b.classList.toggle('active', b === btn));
           updateHUD();
-          if (state.isSynthPlaying && state.mode === 'reallife') {
-            startRealLifeSound();
-          }
+          if (state.isSynthPlaying && state.mode === 'reallife') startRealLifeSound();
         });
       });
-
       showLabelsToggle.addEventListener('change', (e) => {
         state.showLabels = e.target.checked;
       });
@@ -2680,9 +3734,9 @@
         canvas.height = Math.round(canvasH * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        // Redraw mini canvases if populated
-        if (state.girlCapture) drawMiniCanvas(document.getElementById('girlMiniCanvas'), state.girlCapture.wave, '#db2777');
-        if (state.boyCapture) drawMiniCanvas(document.getElementById('boyMiniCanvas'), state.boyCapture.wave, '#2563eb');
+        if (state.girlCapture) drawMiniCanvas(document.getElementById('girlMiniCanvas'), state.girlCapture, '#db2777');
+        if (state.boyCapture) drawMiniCanvas(document.getElementById('boyMiniCanvas'), state.boyCapture, '#2563eb');
+        if (state.modalOpen) renderModalWaveform();
       }
 
       window.addEventListener('resize', resizeCanvas);
@@ -2693,8 +3747,8 @@
         ctx.strokeStyle = '#f1f5f9';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        for (let i = 0; i <= 12; i++) {
-          const x = leftPad + (plotW * i) / 12;
+        for (let i = 0; i <= 10; i++) {
+          const x = leftPad + (plotW * i) / 10;
           ctx.moveTo(x, 10); ctx.lineTo(x, canvasH - 10);
         }
         [-1, -0.5, 0.5, 1].forEach((lvl) => {
@@ -2704,19 +3758,19 @@
         ctx.stroke();
 
         ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([6, 5]);
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([5, 5]);
         ctx.beginPath();
         ctx.moveTo(leftPad, midY); ctx.lineTo(canvasW - rightPad, midY);
         ctx.stroke();
         ctx.setLineDash([]);
 
         ctx.fillStyle = '#64748b';
-        ctx.font = '700 11px system-ui, -apple-system, sans-serif';
+        ctx.font = '700 10px system-ui, -apple-system, sans-serif';
         ctx.textAlign = 'right';
         ctx.textBaseline = 'middle';
-        [{ l: '+100%', v: 1 }, { l: '+50%', v: 0.5 }, { l: '0%', v: 0 }, { l: '-50%', v: -0.5 }, { l: '-100%', v: -1 }]
-          .forEach((it) => ctx.fillText(it.l, leftPad - 8, midY - it.v * maxAmpPx));
+        [{ l: '+100%', v: 1 }, { l: '0%', v: 0 }, { l: '-100%', v: -1 }]
+          .forEach((it) => ctx.fillText(it.l, leftPad - 6, midY - it.v * maxAmpPx));
         ctx.restore();
       }
 
@@ -2742,35 +3796,35 @@
       }
 
       function drawTeachingAnnotations(leftPad, plotW, midY, ampPx, visibleCycles) {
-        if (!state.showLabels || ampPx < 12) return;
+        if (!state.showLabels || ampPx < 14) return;
         const d = I18N[state.lang];
         ctx.save();
-        ctx.font = '700 12px system-ui, -apple-system, "Noto Sans Gujarati", sans-serif';
+        ctx.font = '700 11px system-ui, -apple-system, "Noto Sans Gujarati", sans-serif';
 
         const cyclePx = plotW / visibleCycles;
-        const peak1X = leftPad + plotW * 0.22;
-        const peak2X = Math.min(peak1X + cyclePx, leftPad + plotW - 18);
-        const topY = Math.max(22, midY - ampPx - 14);
+        const peak1X = leftPad + plotW * 0.2;
+        const peak2X = Math.min(peak1X + cyclePx, leftPad + plotW - 16);
+        const topY = Math.max(20, midY - ampPx - 12);
 
-        if (peak2X - peak1X > 22) {
+        if (peak2X - peak1X > 20) {
           drawDoubleArrow(peak1X, topY, peak2X, topY, '#0284c7');
           const midX = (peak1X + peak2X) / 2;
           const tw = ctx.measureText(d.canvasWavelength).width;
-          const cx = Math.max(leftPad + tw / 2 + 6, Math.min(leftPad + plotW - tw / 2 - 6, midX));
+          const cx = Math.max(leftPad + tw / 2 + 4, Math.min(leftPad + plotW - tw / 2 - 4, midX));
           ctx.fillStyle = 'rgba(255,255,255,0.92)';
-          ctx.fillRect(cx - tw / 2 - 6, topY - 19, tw + 12, 16);
+          ctx.fillRect(cx - tw / 2 - 5, topY - 17, tw + 10, 15);
           ctx.fillStyle = '#0369a1';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(d.canvasWavelength, cx, topY - 11);
+          ctx.fillText(d.canvasWavelength, cx, topY - 10);
         }
 
         const ampX = leftPad + plotW * 0.78;
         drawDoubleArrow(ampX, midY - 2, ampX, midY - ampPx + 2, '#059669');
         const atw = ctx.measureText(d.canvasAmplitude).width;
-        const lx = Math.min(leftPad + plotW - atw - 8, ampX + 10);
+        const lx = Math.min(leftPad + plotW - atw - 6, ampX + 8);
         const ly = midY - ampPx / 2;
         ctx.fillStyle = 'rgba(255,255,255,0.92)';
-        ctx.fillRect(lx - 5, ly - 9, atw + 10, 18);
+        ctx.fillRect(lx - 4, ly - 8, atw + 8, 16);
         ctx.fillStyle = '#047857';
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         ctx.fillText(d.canvasAmplitude, lx, ly);
@@ -2791,18 +3845,20 @@
       }
 
       function drawLiveAnalyserWave(leftPad, plotW, midY, maxAmpPx) {
-        if (!analyser || !timeDomainBuf) return;
+        if (!analyser || !timeDomainBuf || !audioCtx) return;
         analyser.getFloatTimeDomainData(timeDomainBuf);
 
-        if (state.mode === 'live' && audioCtx) {
-          const detected = detectPitchAutocorrelation(timeDomainBuf, audioCtx.sampleRate);
+        const sr = audioCtx.sampleRate;
+
+        if (state.mode === 'live') {
+          const detected = detectPitchAutocorrelation(timeDomainBuf, sr);
           state.liveVol = detected.vol;
           if (detected.freq > 0) {
             state.liveFreq = state.liveFreq > 0 ? Math.round(state.liveFreq * 0.65 + detected.freq * 0.35) : detected.freq;
             if (state.capturingTarget) {
-              state.captureSamples.push(detected.freq);
+              state.capturePitchSamples.push(detected.freq);
             }
-          } else if (detected.vol < 5) {
+          } else if (detected.vol < 4) {
             state.liveFreq = 0;
           }
           liveMeterText.textContent = `${state.liveVol}%`;
@@ -2810,25 +3866,42 @@
           updateHUD();
         }
 
-        // Rising zero-crossing trigger alignment for steady projector display
+        // Read `state.mainTimeMs` window from continuous live ring buffer (or analyser fallback)
+        const windowSamples = Math.min(LIVE_RING_SIZE - 512, Math.floor((state.mainTimeMs / 1000) * sr));
+        const viewBuf = new Float32Array(windowSamples);
+
+        if (state.mode === 'live' && pcmProcessor) {
+          let readStart = (liveRingWritePos - windowSamples + LIVE_RING_SIZE) % LIVE_RING_SIZE;
+          for (let i = 0; i < windowSamples; i++) {
+            viewBuf[i] = liveRing[(readStart + i) % LIVE_RING_SIZE];
+          }
+        } else {
+          const len = Math.min(windowSamples, timeDomainBuf.length);
+          viewBuf.set(timeDomainBuf.subarray(0, len));
+        }
+
+        // Trigger alignment (rising zero-crossing)
         let startIdx = 0;
-        for (let i = 1; i < timeDomainBuf.length / 2; i++) {
-          if (timeDomainBuf[i - 1] < 0 && timeDomainBuf[i] >= 0) {
+        const searchLimit = Math.min(Math.floor(windowSamples * 0.35), 600);
+        for (let i = 1; i < searchLimit; i++) {
+          if (viewBuf[i - 1] < 0 && viewBuf[i] >= 0) {
             startIdx = i;
             break;
           }
         }
 
-        const drawLen = Math.min(720, timeDomainBuf.length - startIdx);
-        const boost = state.mode === 'live' ? 2.2 : 1.35;
+        const drawCount = windowSamples - startIdx;
+        if (drawCount < 16) return;
 
-        // Grab a clean waveform snapshot during capture
-        if (state.capturingTarget && state.liveFreq > 0) {
-          const snap = new Float32Array(360);
-          for (let i = 0; i < 360; i++) {
-            snap[i] = Math.max(-1, Math.min(1, timeDomainBuf[startIdx + i] * boost));
+        // Auto-normalize or manual Vertical Height Zoom
+        let gain = state.mainHeightMult;
+        if (state.mainHeightAuto) {
+          let peak = 0;
+          for (let i = startIdx; i < windowSamples; i++) {
+            const a = Math.abs(viewBuf[i]);
+            if (a > peak) peak = a;
           }
-          state.captureWaveSnap = snap;
+          gain = peak > 0.01 ? Math.min(12, 0.80 / peak) : 2.0;
         }
 
         const hzColor = state.mode === 'live' ? state.liveFreq : (state.realSound === 'dhol' ? 85 : 1200);
@@ -2836,20 +3909,22 @@
 
         ctx.save();
         ctx.beginPath();
-        ctx.rect(leftPad, 8, plotW, canvasH - 16);
+        ctx.rect(leftPad, 6, plotW, canvasH - 12);
         ctx.clip();
 
+        const numPoints = Math.min(Math.floor(plotW * 2), drawCount);
         ctx.beginPath();
-        for (let i = 0; i < drawLen; i++) {
-          const x = leftPad + (i / (drawLen - 1)) * plotW;
-          const v = Math.max(-1, Math.min(1, timeDomainBuf[startIdx + i] * boost));
+        for (let i = 0; i < numPoints; i++) {
+          const idx = startIdx + Math.floor((i / (numPoints - 1)) * (drawCount - 1));
+          const x = leftPad + (i / (numPoints - 1)) * plotW;
+          const v = Math.max(-1, Math.min(1, viewBuf[idx] * gain));
           const y = midY - v * maxAmpPx;
           if (i === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
         ctx.strokeStyle = strokeColor;
-        ctx.lineWidth = 3.2;
-        ctx.lineJoin = 'round';
+        ctx.lineWidth = 2.8;
+        ctx.lineJoin = 'miter';
         ctx.stroke();
         ctx.restore();
       }
@@ -2864,10 +3939,10 @@
         state.phase += ((state.visualFreq / 45) * Math.PI * 2) * dt;
 
         ctx.clearRect(0, 0, canvasW, canvasH);
-        const leftPad = 54, rightPad = 14;
+        const leftPad = 46, rightPad = 10;
         const plotW = Math.max(canvasW - leftPad - rightPad, 20);
         const midY = canvasH / 2;
-        const maxAmpPx = (canvasH / 2) - 26;
+        const maxAmpPx = (canvasH / 2) - 22;
 
         drawGrid(leftPad, rightPad, midY, maxAmpPx);
 
@@ -2877,27 +3952,26 @@
         if (useLiveAnalyser) {
           drawLiveAnalyserWave(leftPad, plotW, midY, maxAmpPx);
         } else if (state.mode === 'live') {
-          // Flat idle line when mic/clip is off
           ctx.save();
           ctx.strokeStyle = '#94a3b8';
-          ctx.lineWidth = 2.5;
+          ctx.lineWidth = 2.4;
           ctx.beginPath();
           ctx.moveTo(leftPad, midY);
           ctx.lineTo(leftPad + plotW, midY);
           ctx.stroke();
           ctx.restore();
         } else {
-          // Smooth animated mathematical waveform for Synth & Preview
           const previewFreq = state.mode === 'reallife'
             ? (state.realSound === 'dhol' ? 85 : (state.realSound === 'mosquito' ? 320 : 450))
             : state.visualFreq;
-          const visibleCycles = previewFreq / 32;
+          // Tie horizontal time window slider directly to visible cycles
+          const visibleCycles = previewFreq * (state.mainTimeMs / 1000);
           const ampPx = (state.visualAmp / 100) * maxAmpPx;
           const strokeColor = state.isSynthPlaying ? getVoiceCategory(previewFreq).stroke : '#64748b';
 
           ctx.save();
           ctx.beginPath();
-          ctx.rect(leftPad, 8, plotW, canvasH - 16);
+          ctx.rect(leftPad, 6, plotW, canvasH - 12);
           ctx.clip();
 
           ctx.beginPath();
@@ -2915,7 +3989,7 @@
             else ctx.lineTo(x, y);
           }
           ctx.strokeStyle = strokeColor;
-          ctx.lineWidth = state.isSynthPlaying ? 3.4 : 2.6;
+          ctx.lineWidth = state.isSynthPlaying ? 3.2 : 2.4;
           ctx.lineJoin = 'round';
           ctx.stroke();
           ctx.restore();
